@@ -1,15 +1,15 @@
 ---
 version: 1
 created: 2026-12-08T19:48Z
-updated: 2026-12-08T19:48Z
+updated: 2026-12-08T19:52Z
 project: parabank-bank-automation
 type: implementation-plan
 item: LIFECYCLE-P7-B1
-status: approved
+status: in-progress
 approved: "2026-12-08"
 approved-by: project owner
 merge-authority: owner
-delivered: pending
+delivered: in-progress
 language: en-GB
 ---
 
@@ -74,4 +74,13 @@ when needed. A local summary cannot grant permission for a different change.
 
 ## Outcome
 
-Pending.
+### 8 December 2026
+
+The local approval record is in `de31df4`. The README and template now
+describe the workflow. Delivery remains open.
+
+The locked install, all four type checks, tag lint and 113 unit tests passed
+locally on Node 24. The smoke safety check could not connect to the local
+service. Docker was unavailable. Review CI for the full stack, additional
+styles, reports and teardown. The owner merge decision and main evidence
+including Pages remain outstanding.
