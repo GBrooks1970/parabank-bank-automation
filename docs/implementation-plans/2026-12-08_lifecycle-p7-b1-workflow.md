@@ -1,15 +1,18 @@
 ---
 version: 1
 created: 2026-12-08T19:48Z
-updated: 2026-12-08T19:52Z
+updated: 2026-12-08T20:08Z
 project: parabank-bank-automation
 type: implementation-plan
 item: LIFECYCLE-P7-B1
-status: in-progress
+status: implemented
 approved: "2026-12-08"
 approved-by: project owner
 merge-authority: owner
-delivered: in-progress
+delivered: "2026-12-08"
+delivered-by: project owner
+pull-request: https://github.com/GBrooks1970/parabank-bank-automation/pull/88
+merge-commit: 111638dc01b5ff3a35914e056c3e2762a8935fe2
 language: en-GB
 ---
 
@@ -84,3 +87,26 @@ locally on Node 24. The smoke safety check could not connect to the local
 service. Docker was unavailable. Review CI for the full stack, additional
 styles, reports and teardown. The owner merge decision and main evidence
 including Pages remain outstanding.
+
+### Verified delivery on 8 December 2026
+
+The owner confirmed integration. [#88](https://github.com/GBrooks1970/parabank-bank-automation/pull/88)
+merged at 20:03:44 UTC. The main tree at `111638d` matches reviewed head `5bf9f13`.
+The [main workflow](https://github.com/GBrooks1970/parabank-bank-automation/actions/runs/48149366247)
+passed. An isolated export of the merged tree resolved all 17 new link
+occurrences with exact case. Both navigation defects failed as expected,
+both repairs passed and the proposal and replacement rehearsal passed.
+
+The stack built, started and passed readiness. Smoke safety passed in both
+lanes. All 14 API and eight UI scenarios passed. Both additional styles
+passed 12 tests each. Report content, Pages preparation, deployment and
+teardown passed. The [published evidence](https://gbrooks1970.github.io/parabank-bank-automation/evidence.json)
+identified the merge commit. This supplies the agreed evidence for the
+unavailable local stack.
+
+The shallow CI checkout passed 112 unit tests and skipped the live backlog
+history check. On the merged revision with full history, all 113 passed locally
+with zero skips. The failure-only stack log step did not apply.
+
+The install reported two moderate advisories. Dependencies stayed unchanged.
+The documentation scope is complete.
