@@ -16,6 +16,55 @@ banking demo application — run as a local, Docker-backed, resettable system un
 > delivery gates, completed remediation evidence, and current outstanding risks live in
 > [`docs/backlog.md`](docs/backlog.md)** — any agent picking this project up starts there.
 
+## Development Workflow
+
+The project is resting. Preserve completed phases and deferred work. Start with the
+[design](docs/design-document.md) and [decision register](docs/decision-register.md).
+Each phase needs evidence for the previous exit gate. Keep observed behaviour,
+reviewed pins, serial execution and the reset and seed rules. Smoke must stay read-only.
+
+Use the [project contract](docs/project-contract.md) for local rules and gates.
+An engineer or agent starting, resuming or delegating work should answer these questions.
+
+  - **Which item is current?** Reconcile the [backlog](docs/backlog.md), branch,
+    open PRs, latest handover and [plan index](docs/implementation-plans/_index.md).
+    Resolve conflicting evidence first.
+  - **Does it need a design?** Plan every substantive change, including documentation
+    policy and dependencies. Within existing authority, investigation, planning,
+    meaning-preserving typos, factual status updates and routine records are exempt.
+    Record the reason. Keep local checks and publication rules.
+  - **Who approved this version?** Use the [template](docs/templates/implementation-plan.template.md).
+    Save and index the design, present it in full and stop. Record explicit owner approval
+    for that version. Commit the approved plan and index before implementation.
+    Ask the maintainer for missing evidence. Keep confidential material private.
+  - **May work continue?** Check the item, version, scope and approval commit each time.
+    A worklist alone is insufficient. Stop on missing, stale or superseded authority.
+    Respect blocked, deferred, rejected and cancelled decisions.
+    Present material changes as a linked revision for fresh approval. Unattended
+    workers must report blockers and skip dependent work.
+
+Follow [Quickstart](#quickstart) on an isolated stack. Use PowerShell 7, Node 24,
+Chromium and JDK 21 for full reporting. Verify the configured Docker storage first.
+Build the pinned image with `pwsh ./scripts/build-sut.ps1`, run `docker compose up -d`
+and seed and check readiness with `pwsh ./scripts/gate.ps1`. Run `npm ci`,
+`npx playwright install chromium` and `npm run verify`. Always tear down the stack
+you started with `docker compose down`. Leave shared stacks alone.
+
+Check [CI](.github/workflows/ci.yml) for static checks, both additional test styles
+and the contents of the Serenity report.
+Follow the [public evidence rules](docs/public-evidence.md) to verify Pages on main.
+A skipped local HTML report still needs positive evidence from a run with Java.
+
+Work on a branch. Report passed, failed, blocked and skipped checks against the
+tested revision.
+Open a draft PR within authority. The owner decides each merge separately. Verify the
+resulting commit and CI before recording delivery. Append the actual outcome and any
+differences to the plan. Reconcile the index and affected records.
+
+For handover, cite the revision, [implementation logs](docs/implementation-logs/),
+[walkthroughs](docs/walkthroughs/) and outstanding evidence. State the next permitted
+action and any decision the owner still needs to make.
+
 ## The system under test
 
 | Fact | Value |
