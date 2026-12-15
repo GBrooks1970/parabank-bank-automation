@@ -70,8 +70,14 @@ export function evaluateTagPolicy(
 
   for (const [lane, expected] of Object.entries(expectedSmokeCounts)) {
     const actual = smokeByLane[lane] ?? 0;
-    const laneExists = documents.some((document) => document.lane === lane);
-    if (!laneExists && lane === 'features/ui') continue;
+    // A lane with no documents is reported as missing, never skipped: a deleted, renamed or
+    // empty lane folder must not leave its §5.9 smoke scenarios unchecked (Risk PBR-10).
+    if (!documents.some((document) => document.lane === lane)) {
+      failures.push(
+        `${lane}: no .feature files found — the lane folder is missing, renamed, empty or unreadable; design doc §5.9 expects ${expected} @smoke scenario(s) here`
+      );
+      continue;
+    }
     if (actual !== expected) {
       failures.push(
         `${lane}: ${actual} @smoke scenario(s), design doc §5.9 fixes ${expected} — changing the smoke set is a design-doc amendment`
