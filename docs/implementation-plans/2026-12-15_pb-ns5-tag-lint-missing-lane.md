@@ -1,15 +1,18 @@
 ---
-version: 1
+version: 2
 created: 2026-12-15T08:14Z
-updated: 2026-12-15T08:40Z
+updated: 2026-12-15T14:31Z
 project: parabank-bank-automation
 type: implementation-plan
 item: Potential Next Step 5, promoted as Risk PBR-10
-status: in-progress
+status: implemented
 approved: "2026-12-15"
 approved-by: project owner
 merge-authority: owner, given separately for each PR
-delivered: in-progress
+delivered: "2026-12-15"
+delivered-by: project owner
+pull-request: https://github.com/GBrooks1970/parabank-bank-automation/pull/94
+merge-commit: 8cdd37e4e84d989fddba1a7af9ecf80788c2b887
 language: en-GB
 ---
 
@@ -201,3 +204,14 @@ Change one function and leave the script alone:
 ## Outcome
 
 - **Implementation, 2026-12-15:** on `fix/pb-ns5-tag-lint-missing-lane`, tests `8803d41` (must-fail: 116 tests, 114 pass, 2 fail) and fix `eca7b03` (116 of 116 pass; typecheck and lint exit 0; the six probes behave as planned). See the [implementation log](../implementation-logs/2026-12-15_pb-ns5-tag-lint-missing-lane.md) and [walkthrough](../walkthroughs/2026-12-15_pb-ns5-tag-lint-missing-lane.md). Merges and main CI are still to be recorded.
+- **Version 2, 2026-12-15:** records delivery only; the approved design is unchanged.
+- **Merges.** On the owner's authority ("Merge both once green"), each with `--match-head-commit` after its CI passed:
+
+  | PR | Content | Head | Merge commit | Merged (UTC) |
+  |---|---|---|---|---|
+  | [#93](https://github.com/GBrooks1970/parabank-bank-automation/pull/93) | Plan v1 and index, with approval | `f400b3d` | `9cdc374` | 14:19:27 |
+  | [#94](https://github.com/GBrooks1970/parabank-bank-automation/pull/94) | Tests, fix and records | `407703e` | `8cdd37e` | 14:19:40 |
+
+- **Main CI.** [Run 49561419419](https://github.com/GBrooks1970/parabank-bank-automation/actions/runs/49561419419) at `8cdd37e` passed every job: fast static checks, the SUT boot gate and functional verification, and the GitHub Pages deploy. The run for `9cdc374` was cancelled by the newer push, as the CI concurrency rule intends.
+- **Differences from the plan:** none.
+- **Remaining:** Potential Next Steps 6 and 7 stay candidates, not scheduled. The project returns to resting.
