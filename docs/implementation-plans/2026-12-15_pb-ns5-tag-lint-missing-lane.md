@@ -1,15 +1,15 @@
 ---
 version: 1
 created: 2026-12-15T08:14Z
-updated: 2026-12-15T08:17Z
+updated: 2026-12-15T08:40Z
 project: parabank-bank-automation
 type: implementation-plan
 item: Potential Next Step 5, promoted as Risk PBR-10
-status: approved
+status: in-progress
 approved: "2026-12-15"
 approved-by: project owner
 merge-authority: owner, given separately for each PR
-delivered: pending
+delivered: in-progress
 language: en-GB
 ---
 
@@ -200,4 +200,4 @@ Change one function and leave the script alone:
 
 ## Outcome
 
-Pending.
+- **Implementation, 2026-12-15:** on `fix/pb-ns5-tag-lint-missing-lane`, tests `8803d41` (must-fail: 116 tests, 114 pass, 2 fail) and fix `eca7b03` (116 of 116 pass; typecheck and lint exit 0; the six probes behave as planned). See the [implementation log](../implementation-logs/2026-12-15_pb-ns5-tag-lint-missing-lane.md) and [walkthrough](../walkthroughs/2026-12-15_pb-ns5-tag-lint-missing-lane.md). Merges and main CI are still to be recorded.
