@@ -54,3 +54,37 @@ test('evaluateTagPolicy accepts the intended inherited lane tags and smoke count
 
   assert.deepEqual(result, { failures: [], smokeByLane: { 'features/api': 2 } });
 });
+
+const BOTH_LANES = { 'features/api': 2, 'features/ui': 1 } as const;
+const API_DOCUMENT = {
+  file: 'features/api/reads.feature',
+  lane: 'features/api',
+  source: '@api\nFeature: reads\n@smoke\nScenario: first\n@smoke\nScenario: second'
+};
+
+function missingLane(lane: string, expected: number): string {
+  return `${lane}: no .feature files found — the lane folder is missing, renamed, empty or unreadable; design doc §5.9 expects ${expected} @smoke scenario(s) here`;
+}
+
+test('evaluateTagPolicy fails when an expected lane has no feature files', () => {
+  const result = evaluateTagPolicy([API_DOCUMENT], BOTH_LANES);
+
+  assert.deepEqual(result.failures, [missingLane('features/ui', 1)]);
+});
+
+test('evaluateTagPolicy names every missing lane once when no feature files are found', () => {
+  const result = evaluateTagPolicy([], BOTH_LANES);
+
+  assert.deepEqual(result.failures, [missingLane('features/api', 2), missingLane('features/ui', 1)]);
+});
+
+test('evaluateTagPolicy still reports count drift for a lane whose files have no @smoke scenario', () => {
+  const result = evaluateTagPolicy(
+    [API_DOCUMENT, { file: 'features/ui/a1.feature', lane: 'features/ui', source: '@ui\nFeature: ui\nScenario: plain' }],
+    BOTH_LANES
+  );
+
+  assert.deepEqual(result.failures, [
+    'features/ui: 0 @smoke scenario(s), design doc §5.9 fixes 1 — changing the smoke set is a design-doc amendment'
+  ]);
+});
