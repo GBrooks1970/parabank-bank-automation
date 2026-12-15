@@ -1,7 +1,7 @@
 ---
-version: 2
+version: 3
 created: 2026-10-07T08:03Z
-updated: 2026-12-08T20:08Z
+updated: 2026-12-15T08:17Z
 project: parabank-bank-automation
 type: implementation-plan-index
 language: en-GB
@@ -13,6 +13,7 @@ Every implementation plan is written to a file here before implementation starts
 
 | Plan | Item | Presented | Status | Delivered |
 |---|---|---|---|---|
+| [Tag lint fails on a missing lane v1](2026-12-15_pb-ns5-tag-lint-missing-lane.md) | Potential Next Step 5 (Risk PBR-10) Fail the tag lint when a lane has no feature files | 2026-12-15 | approved. Owner approval 2026-12-15 | pending |
 | [Development workflow v1](2026-12-08_lifecycle-p7-b1-workflow.md) | LIFECYCLE-P7-B1 | 2026-12-08 | implemented. Owner approval 2026-12-08 | [#88](https://github.com/GBrooks1970/parabank-bank-automation/pull/88) (`111638d`, 2026-12-08) |
 | [`2026-10-07_pb-pin-06-maven-builder-refresh.md`](2026-10-07_pb-pin-06-maven-builder-refresh.md) | PB-PIN-06 Refresh the stale MavenBuilder container image pin | 2026-10-07 | implemented | [#49](https://github.com/GBrooks1970/parabank-bank-automation/pull/49) (`25c83b8`, 2026-10-07) |
 | [`2026-10-19_pb-style-01-playwright-test-style-02.md`](2026-10-19_pb-style-01-playwright-test-style-02.md) | PB-STYLE-01 `test-style-02/`: fund-transfer brief in plain Playwright Test style | 2026-10-19 | implemented | [#51](https://github.com/GBrooks1970/parabank-bank-automation/pull/51) (`daecf34`, 2026-10-19) |
