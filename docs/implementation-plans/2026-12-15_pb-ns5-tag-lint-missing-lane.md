@@ -1,12 +1,14 @@
 ---
 version: 1
 created: 2026-12-15T08:14Z
-updated: 2026-12-15T08:14Z
+updated: 2026-12-15T08:17Z
 project: parabank-bank-automation
 type: implementation-plan
 item: Potential Next Step 5, promoted as Risk PBR-10
-status: proposed
-approved: in-progress
+status: approved
+approved: "2026-12-15"
+approved-by: project owner
+merge-authority: owner, given separately for each PR
 delivered: pending
 language: en-GB
 ---
@@ -185,8 +187,16 @@ Change one function and leave the script alone:
 
 ## Owner authorisation
 
-This version (v1) is presented in full and awaits the owner's decision. Implementation does not
-start until approval is recorded here and committed with the index.
+  - **Decision:** the project owner approved this plan, version 1, "as recommended" on
+    2026-12-15 at 08:17Z, in the working session.
+  - **Scope approved:** D1 to D5, each option (a):
+    - D1: promote to Risk PBR-10, LOW, score 4;
+    - D2: no opt-out;
+    - D3: one message for a missing lane;
+    - D4: unit tests plus recorded probes, with no script refactor;
+    - D5: three PRs.
+  - **The project is resting.** This approval is the owner's recorded exception for the change.
+  - **Not covered:** merge authority. The owner gives it separately for each of the three PRs.
 
 ## Outcome
 
