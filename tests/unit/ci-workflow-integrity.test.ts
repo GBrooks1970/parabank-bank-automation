@@ -25,6 +25,7 @@ test('ci.yml defines static job with all required compile, test, and audit steps
 
   // Assert specific steps are present in the static job
   assert.match(content, /npm run lint:tags/);
+  assert.match(content, /npm run lint:kanban/);
   assert.match(content, /npm run typecheck/);
   assert.match(content, /npm run typecheck:style-02/);
   assert.match(content, /npm run typecheck:style-03/);
@@ -66,6 +67,15 @@ test('MUST-FAIL: verifyCiWorkflow rejects missing concurrency or missing cancel-
   const r2 = verifyCiWorkflow(missingCancel);
   assert.equal(r2.valid, false);
   assert.ok(r2.errors.some((e) => e.includes('cancel-in-progress: true')));
+});
+
+test('MUST-FAIL: verifyCiWorkflow rejects a static job without the Kanban drift-gate', () => {
+  const validContent = readFileSync(CI_PATH, 'utf8');
+  const missingGate = validContent.replace(/\s*- name: Kanban drift-gate \(P-13\)\r?\n\s+run: npm run lint:kanban\r?\n/, '\n');
+  assert.notEqual(missingGate, validContent);
+  const result = verifyCiWorkflow(missingGate);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((e) => e.includes("static job missing 'npm run lint:kanban'")));
 });
 
 test('MUST-FAIL: verifyCiWorkflow rejects missing needs: static on sut-boot-gate', () => {

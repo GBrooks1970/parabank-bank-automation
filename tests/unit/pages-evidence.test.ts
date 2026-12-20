@@ -16,6 +16,7 @@ import {
   assertLocalReferences,
   assertPublicArtifactSafe,
   escapeHtml,
+  KANBAN_BOARD_FILE,
   preparePagesEvidence,
   validatePagesEvidence
 } from '../../src/quality/pages-evidence';
@@ -88,6 +89,34 @@ test('preparation rejects missing and empty Serenity entry pages', (t) => {
   const empty = makeFixture(t);
   writeFileSync(join(empty.reportDir, 'index.html'), 'empty', 'utf8');
   assert.throws(() => preparePagesEvidence(SOURCE_REF, empty), /missing or not greater than 1 KiB/);
+});
+
+test('the committed Kanban board is staged byte-for-byte at /kanban/ and linked', (t) => {
+  const fixture = makeFixture(t);
+  preparePagesEvidence(SOURCE_REF, fixture);
+
+  assert.deepEqual(
+    readFileSync(join(fixture.stagingDir, 'kanban', 'index.html')),
+    readFileSync(join(fixture.repositoryRoot, KANBAN_BOARD_FILE))
+  );
+  assert.match(readFileSync(join(fixture.stagingDir, 'index.html'), 'utf8'), /href="\.\/kanban\/index\.html"/);
+});
+
+test('preparation rejects a missing or empty Kanban board', (t) => {
+  const missing = makeFixture(t);
+  rmSync(join(missing.repositoryRoot, KANBAN_BOARD_FILE));
+  assert.throws(() => preparePagesEvidence(SOURCE_REF, missing), /Kanban board is missing or not greater than 1 KiB/);
+
+  const empty = makeFixture(t);
+  writeFileSync(join(empty.repositoryRoot, KANBAN_BOARD_FILE), 'empty', 'utf8');
+  assert.throws(() => preparePagesEvidence(SOURCE_REF, empty), /Kanban board is missing or not greater than 1 KiB/);
+});
+
+test('validation rejects staged evidence without the Kanban board page', (t) => {
+  const fixture = makeFixture(t);
+  preparePagesEvidence(SOURCE_REF, fixture);
+  rmSync(join(fixture.stagingDir, 'kanban', 'index.html'));
+  assert.throws(() => validatePagesEvidence(SOURCE_REF, fixture), /Kanban board page is missing or not greater than 1 KiB/);
 });
 
 test('validation rejects an absent expected scenario', (t) => {
@@ -205,6 +234,12 @@ function makeFixture(t: test.TestContext) {
   writeFileSync(
     join(featureDir, 'public-evidence.feature'),
     `Feature: Public evidence\n${SCENARIOS.map((scenario) => `  Scenario: ${scenario}\n    Given evidence exists`).join('\n')}`,
+    'utf8'
+  );
+
+  writeFileSync(
+    join(repositoryRoot, KANBAN_BOARD_FILE),
+    `<!doctype html><html lang="en-GB"><head><title>Kanban</title></head><body><a href="#ready">Ready</a><section id="ready">${'card '.repeat(300)}</section></body></html>`,
     'utf8'
   );
 
