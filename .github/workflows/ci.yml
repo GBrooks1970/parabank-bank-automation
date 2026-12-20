@@ -36,6 +36,9 @@ jobs:
       - name: Tag lint
         run: npm run lint:tags
 
+      - name: Kanban drift-gate (P-13)
+        run: npm run lint:kanban
+
       - name: Typechecks (main, style-02, style-03, perf)
         run: |
           npm run typecheck

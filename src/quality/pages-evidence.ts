@@ -15,6 +15,9 @@ import { assessPerfEvidence } from './perf-evidence';
 
 export const EVIDENCE_REPOSITORY = 'GBrooks1970/parabank-bank-automation';
 export const EXPECTED_UI_SCENARIOS = 8;
+/** Committed implementation Kanban board (P-13), published at /kanban/ (plan decision D1). */
+export const KANBAN_BOARD_FILE = 'parabank-bank-automation_implementation-kanban_v1.html';
+export const KANBAN_PAGE = './kanban/index.html';
 
 const TEXT_EXTENSIONS = new Set([
   '.css',
@@ -39,6 +42,7 @@ export interface PagesEvidencePaths {
   reportDir?: string;
   featureDir?: string;
   stagingDir?: string;
+  boardFile?: string;
 }
 
 export interface PagesEvidenceResult {
@@ -124,6 +128,7 @@ export function renderEvidenceIndex(
       </dl>
       <p class="note">GitHub Pages hosts only this static evidence. The ParaBank Docker application, REST API and SOAP services are not hosted here.</p>
       <a class="button" href="./serenity/index.html">Open the Serenity report</a>
+      <a class="button" href="./kanban/index.html" style="margin-left:.5rem;background:#7fd1a8">Implementation Kanban board</a>
       ${hasPerf ? '<a class="button" href="./perf/index.html" style="margin-left:.5rem;background:#c9a227">Performance smoke summary</a>' : ''}
     </article>
   </main>
@@ -147,6 +152,12 @@ export function preparePagesEvidence(sourceRefValue: string, paths: PagesEvidenc
 
   assertNonTrivialFile(join(resolved.reportDir, 'index.html'), 'Serenity entry page');
   assertNoSymbolicLinks(resolved.reportDir);
+  // P-13: the board is generated from docs/backlog.md and drift-gated by `npm run lint:kanban`,
+  // so a missing board is a broken build, never something to publish around.
+  assertNonTrivialFile(resolved.boardFile, 'Kanban board');
+  if (lstatSync(resolved.boardFile).isSymbolicLink()) {
+    throw new Error(`symbolic links are not allowed in public evidence: ${resolved.boardFile}`);
+  }
 
   rmSync(resolved.stagingDir, { recursive: true, force: true });
   mkdirSync(resolved.stagingDir, { recursive: true });
@@ -187,6 +198,9 @@ export function preparePagesEvidence(sourceRefValue: string, paths: PagesEvidenc
     });
   }
 
+  mkdirSync(join(resolved.stagingDir, 'kanban'), { recursive: true });
+  cpSync(resolved.boardFile, join(resolved.stagingDir, 'kanban', 'index.html'), { preserveTimestamps: true });
+
   const metadata: EvidenceMetadata = {
     repository: EVIDENCE_REPOSITORY,
     sourceRef,
@@ -214,13 +228,14 @@ export function validatePagesEvidence(sourceRefValue: string, paths: PagesEviden
   const serenityDir = join(resolved.stagingDir, 'serenity');
   assertNonTrivialFile(rootIndex, 'evidence entry page');
   assertNonTrivialFile(join(serenityDir, 'index.html'), 'Serenity entry page');
+  assertNonTrivialFile(join(resolved.stagingDir, 'kanban', 'index.html'), 'Kanban board page');
 
   const metadata = parseEvidenceMetadata(join(resolved.stagingDir, 'evidence.json'));
   if (metadata.repository !== EVIDENCE_REPOSITORY || metadata.sourceRef !== sourceRef) {
     throw new Error('evidence metadata does not identify the expected repository and source ref');
   }
   const rootHtml = readFileSync(rootIndex, 'utf8');
-  for (const required of [EVIDENCE_REPOSITORY, sourceRef, './serenity/index.html', 'latest successfully published snapshot']) {
+  for (const required of [EVIDENCE_REPOSITORY, sourceRef, './serenity/index.html', KANBAN_PAGE, 'latest successfully published snapshot']) {
     if (!rootHtml.includes(required)) throw new Error(`evidence entry page is missing '${required}'`);
   }
 
@@ -361,7 +376,8 @@ function resolvePaths(paths: PagesEvidencePaths) {
     repositoryRoot,
     reportDir: resolve(paths.reportDir ?? join(repositoryRoot, 'target', 'site', 'serenity')),
     featureDir: resolve(paths.featureDir ?? join(repositoryRoot, 'features', 'ui')),
-    stagingDir: resolve(paths.stagingDir ?? join(repositoryRoot, 'target', 'pages'))
+    stagingDir: resolve(paths.stagingDir ?? join(repositoryRoot, 'target', 'pages')),
+    boardFile: resolve(paths.boardFile ?? join(repositoryRoot, KANBAN_BOARD_FILE))
   };
 }
 

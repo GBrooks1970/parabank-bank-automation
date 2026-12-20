@@ -144,6 +144,9 @@ export function verifyCiWorkflow(ciContent: string): CiWorkflowAuditResult {
     if (!staticJobText.includes('npm run lint:tags')) {
       errors.push("static job missing 'npm run lint:tags'");
     }
+    if (!staticJobText.includes('npm run lint:kanban')) {
+      errors.push("static job missing 'npm run lint:kanban'");
+    }
     if (!staticJobText.includes('npm run typecheck')) {
       errors.push("static job missing 'npm run typecheck'");
     }

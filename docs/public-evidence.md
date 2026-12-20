@@ -11,8 +11,12 @@ REST API or SOAP services.
 The existing `sut-boot-gate` job remains the only source of test and report truth. After
 `npm run verify` has passed, `npm run prepare:pages` copies the generated Serenity report
 without rewriting its files, creates a deterministic provenance page and stages the result
-under `target/pages/`. `npm run check:pages` independently verifies provenance, all eight UI
-scenarios, local references and public-data safety.
+under `target/pages/`. It also copies the committed implementation Kanban board,
+`parabank-bank-automation_implementation-kanban_v1.html`, to `kanban/index.html` and links it from
+the provenance page; a missing or trivial board fails packaging. `npm run check:pages`
+independently verifies provenance, all eight UI scenarios, the board page, local references and
+public-data safety. The board's freshness against `docs/backlog.md` is gated separately by
+`npm run lint:kanban` in the `static` CI job.
 
 Pull requests run both commands with the workflow commit as their source ref but receive no
 Pages permissions and do not upload a Pages artefact. A successful `push` to `main` uploads
