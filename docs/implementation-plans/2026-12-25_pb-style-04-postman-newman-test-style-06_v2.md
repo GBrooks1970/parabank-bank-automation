@@ -1,0 +1,174 @@
+---
+version: 2
+created: 2026-12-25T10:40Z
+updated: 2026-12-25T21:25Z
+project: parabank-bank-automation
+type: implementation-plan
+item: PB-STYLE-04
+supersedes: 2026-12-25_pb-style-04-postman-newman-test-style-06.md
+status: approved
+approved: "2026-12-25"
+approved-by: Gary Brooks
+merge-authority: owner
+delivered: pending
+language: en-GB
+---
+
+# Implementation plan: PB-STYLE-04 v2 - `test-style-06/`, the fund-transfer brief as a Postman collection run by Newman in Docker
+
+**Changes in v2.**
+  - Newman now runs from a digest-pinned Docker image, as the perf lane runs k6. It is no longer an npm devDependency, so v1's D1 is replaced by D1 and D8 below.
+  - The runner derives the container's address for the SUT itself, and reads Newman's JSON report for the count gate.
+  - Step 0 now pulls and probes the image.
+  - Everything else is as in v1, which was approved on 2026-12-25 and stopped at Step 0, where Newman's npm audit found 1 critical and 12 high issues with no fix ([v1 Outcome](2026-12-25_pb-style-04-postman-newman-test-style-06.md#outcome)).
+  - On 2026-12-25 the owner chose "Run Newman in Docker" from the options v1's stop presented. v1's approval does not carry over to this design.
+
+**Goal.** Add a third side-by-side test style (DR-PB-12) in a new `test-style-06/` folder. It implements the 11 API tests of the `sdet-technical-task` fund-transfer brief as a Postman collection (v2.1 format) and runs it headless with Newman against this project's pinned, resettable Docker SUT. Newman runs inside a container, so it adds no npm dependencies. This is the Postman half of portfolio Project D1, and it supplies the measured evidence for the portfolio playbook `PED-POSTMAN-01`.
+
+  - **In scope:**
+    - the collection, a local environment file, an iteration-data file, a guarded Node runner that starts the Newman container, a static check script and `npm` scripts
+    - the image pin and its record in the pin policy
+    - a separate CI step with a JUnit artefact
+    - DR-PB-13 scanning of the new folder
+    - the README, backlog, decision register, naming conventions and Kanban regeneration
+  - **Out of scope:**
+    - the brief's UI test, so the lane runs 11 of 12 tests
+    - the Java lanes `test-style-04` and `test-style-05`
+    - any change to `npm run verify` or its counts
+    - the public demo as a target
+    - Postman cloud workspaces or keys
+    - third-party reporters
+    - Newman as an npm package
+    - merging
+  - **Acceptance criteria:**
+    - `npm run test:style-06` runs exactly 11 test requests with 0 failed assertions, three runs in a row, both locally on Windows (Docker Desktop) and in Linux CI.
+    - `npm run check:style-06` passes.
+    - `npm run verify` counts match the Step 0 baseline.
+    - `npm audit` totals are unchanged from the baseline (14 findings: 0 critical, 4 high, 10 moderate).
+    - PR CI is green with the new step and artefact.
+    - Every must-fail control below goes red as stated.
+
+## Evidence gathered before planning
+
+v1's evidence still holds (11 API tests in `test-style-02`, the DR-PB-12 wording, the DR-PB-13 scanner gaps, the Kanban drift gate, the D1 folder numbering). The rows below are new. They were gathered on PC C (`DESKTOP-5DD0NB0`) on 25 December 2026. Nothing was pulled or run in Docker, and nothing in the repository changed apart from the plan records.
+
+| Finding | Consequence for the plan |
+|---|---|
+| `npm audit` on `newman@6.2.3` (latest) in a scratch folder: 20 findings, 1 critical (`handlebars`) and 12 high. The only fix npm offers is `newman@4.6.1`. | Newman stays out of `package.json`. The root audit baseline (0 critical, 4 high, 10 moderate) must not change. |
+| Docker Hub `postman/newman` (Postman's official repository, about 47.9 million pulls) was last published on 2024-06-10. Its newest tag, `6.1.3-alpine` (also `6`, `alpine`, `latest`), is the multi-platform index `sha256:d9b5e780ead0026bbb37f3759cd7b10fc8a88cd4030c8266a7c5e343d75a5198`, at 67.6 MB for amd64 and 67.3 MB for arm64. | The image is pinned by digest (Decision D8). It holds Newman 6.1.3, older than npm's 6.2.3, so its bundled packages are likely to carry the same or older advisories. **Docker contains the risk; it doesn't remove it.** The container runs only our own collection, with `--rm`, a read-only mount and no credentials beyond the seeded demo user. |
+| `scripts/run-perf.mjs` runs `grafana/k6` pinned by digest in a constant (`DEFAULT_K6_IMAGE`) with an env override (`K6_IMAGE`), `--network host`, `--user uid:gid` on POSIX only, and `assertLocalSut` before Docker starts. k6 is not in `config/container-image-pins.psd1` or the `pin-drift` lane. | The Newman runner follows the same shape: `DEFAULT_NEWMAN_IMAGE` and `NEWMAN_IMAGE`, a guard before `docker run`, and the same user handling. The pin is listed in the pin policy's "Current reviewed pins" table, without a drift lane, because the tag hasn't moved since 2024. |
+| `--network host` reaches the host's `localhost` on Linux CI runners. Docker Desktop on Windows gives `host.docker.internal` for the host by default, and host networking there is an opt-in setting. | The runner checks the host-side `PARABANK_URL` is loopback, then derives the container's URL itself. On Linux it uses `--network host` with the same URL. Elsewhere it uses the default network with `http://host.docker.internal:<port>`. Step 0 proves the Windows path, and CI proves the Linux path. Users never supply the container URL. |
+| Docker Engine `29.10.1` is running on PC C. Docker data is on `D:\_DockerData`, with 227.9 GiB free on D:. | The one-time 68 MB pull fits easily. |
+
+## Proposed design
+
+```
+test-style-06/
+├── README.md                                    # purpose, brief mapping, run commands, Postman-app import notes, image pin
+├── parabank-fund-transfer.postman_collection.json
+│     Setup/  Direct transfer/  Rejections/  Observed acceptance/  Transaction history/   (as in v1)
+├── local.postman_environment.json               # baseUrl http://localhost:8090, seeded john/demo
+├── rejections.data.json                         # 6 rows: name, params, expected status, body pattern
+├── run.mjs                                      # guard → reset → two docker runs of Newman → count gate
+└── newman/                                      # JUnit + JSON reports (gitignored)
+```
+
+  - **Runner (`run.mjs`).** No npm dependencies; it uses Node built-ins only.
+    1. Read `PARABANK_URL` (default `http://localhost:8090`). Refuse any non-loopback host before sending a request or starting Docker.
+    2. `POST /parabank/services/bank/initializeDB` from the host, expecting 204, and fail fast with a clear message if the SUT is down.
+    3. Derive the container URL: Linux uses `--network host` and the same URL; any other OS uses `host.docker.internal`.
+    4. Run `docker run --rm` twice with `-v test-style-06:/etc/newman:ro` and `-v test-style-06/newman:/out`. On POSIX it also passes `--user uid:gid`.
+        - pass 1: `run parabank-fund-transfer.postman_collection.json -e local.postman_environment.json --env-var baseUrl=<container URL> --folder Setup --folder "Direct transfer" --folder "Observed acceptance" --folder "Transaction history"`
+        - pass 2: `Setup` and `Rejections` with `-d rejections.data.json`
+        - both passes use reporters `cli,junit,json` with exports under `/out`
+    5. Parse both JSON reports. Count executed test requests (those outside `Setup` that carry assertions). Fail unless the count is exactly 11 and both passes show 0 failures. A non-zero exit from Newman fails the lane too.
+  - **Collection scripts.** Exact statuses and bodies as observed. Money compared in integer cents. Collection variables only. No destructive operation anywhere in the collection.
+  - **Static check (`scripts/check-style-06.mjs`).** Runs in the `static` CI job. It checks that:
+    - the JSON files parse
+    - the five folders exist
+    - the data file has 6 rows with the required fields
+    - no destructive operation appears in `test-style-06/*.json`
+    - the environment `baseUrl` is loopback
+    - `run.mjs` pins the image by `@sha256:` digest
+  - **DR-PB-13.** `test-style-06` is added to `SCANNED_ROOTS`. `test-style-06/run.mjs` is allowed with its loopback-refusal marker.
+
+### Risks
+
+  - **Stale image and its advisories.** Mitigated by digest pinning, `--rm`, a read-only collection mount and running only our own collection on loopback. The README and the pin-policy row say this plainly. Moving to Newman 6.2.3 later means building our own image (Decision D8 (b)).
+  - **Docker Desktop networking differs from Linux.** Covered by the derived URL. Step 0 and CI each prove one path.
+  - **CI cost.** One pull of about 68 MB per CI run, on top of the existing k6 and SUT image work.
+  - **Order dependence inside a Newman run.** As in v1: contained by a reset before each lane run, with Setup re-run in each pass.
+
+## Steps
+
+1. After explicit owner approval, record the decision here, mark v1 `superseded-by: v2` in its frontmatter, update `_index.md`, and commit on branch `feat/pb-style-04-test-style-06` before any other edit. This commit also carries v1's Step 0 Outcome.
+2. **Step 0 probe**, reset-bracketed, with no repository change:
+    - Boot the SUT and record the baseline `npm run verify` counts and `npm audit` totals.
+    - Pull the image by digest (68 MB) and run `docker run --rm <image> --version`.
+    - Prove that the container reaches the booted SUT through `host.docker.internal` on PC C.
+    - Re-observe the 11 cases' statuses and bodies.
+
+    If an observation contradicts this plan, stop.
+3. Add the scripts `test:style-06` (`node test-style-06/run.mjs`) and `check:style-06` (`node scripts/check-style-06.mjs`) to `package.json`, with no dependency change. Add `/test-style-06/newman/` to `.gitignore`.
+4. Create the `test-style-06/` files and `scripts/check-style-06.mjs`.
+5. Extend `tests/unit/destructive-call-sites.test.ts`.
+6. CI:
+    - In `static`, run `npm run check:style-06`.
+    - In `sut-boot-gate`, after style-03, run `npm run test:style-06` and upload `test-style-06/newman` with the already-pinned `upload-artifact` SHA (`if: always()`).
+
+    No new actions are added.
+7. Docs:
+    - `test-style-06/README.md`
+    - the root README "Additional test styles" section: three folders, and the 11-of-12 note
+    - DR-PB-12 amendment (D6) and its member list
+    - a pin row in `docs/container-image-pin-policy.md`
+    - the `docs/backlog.md` PB-STYLE-04 item and version entry, then `npm run kanban:sync`
+    - a `docs/naming-conventions.md` note
+    - the plan index row
+8. Run the verification below. Open the PR and stop for owner merge authority.
+9. After the merge, write the implementation log and walkthrough with measured counts, timings and SHAs, and append the Outcome here. The portfolio capability-matrix row goes in the `PED-POSTMAN-01` PR.
+
+## Verification
+
+  1. Run `npm run check:style-06` and `npm run test:unit`. Both pass.
+  2. Run `npm run test:style-06` three times in a row on PC C. Each run shows 11 test requests and 0 failures. Record durations, including the first run with a cold image.
+  3. Run `npm run verify` and `npm audit --omit=optional`. Both equal the Step 0 baseline.
+  4. **Must-fail controls**, done locally, reverted and never committed, with outputs recorded:
+      - (a) Change the ledger's expected amount to `13.58`. The run goes red.
+      - (b) Set `PARABANK_URL=https://parabank.parasoft.com`. The runner refuses, and `docker` is never started.
+      - (c) Rename the `Rejections` folder. The count gate reports "expected 11, ran 5".
+      - (d) Put `initializeDB` in a collection URL. `check:style-06` fails.
+      - (e) Stop the container. The reset fails fast.
+      - (f) Replace the image digest with a tag only. `check:style-06` fails.
+  5. Run `git diff --stat`. Only these change: `test-style-06/`, `scripts/check-style-06.mjs`, `tests/unit/destructive-call-sites.test.ts`, `package.json`, `.gitignore`, `ci.yml`, `README.md` and `docs/`. `package-lock.json` is unchanged.
+  6. PR CI is green on the final head, which proves the Linux `--network host` path. After the merge, `main` CI is green.
+
+## Delivery
+
+  - **This repository:** branch `feat/pb-style-04-test-style-06` in `GBrooks1970/parabank-bank-automation`, one PR. Gary Brooks merges; no self-merge or auto-merge.
+  - **Portfolio follow-up:** the measured runs feed `PED-POSTMAN-01` step 3 and its PR, which carries the capability-matrix row. The playbook explains the npm-versus-Docker choice, with this plan's audit evidence.
+
+## Rollback
+
+Revert the PR's merge commit, then run `docker image rm` on the Newman digest locally if wanted. Rerun `npm run test:unit` and `npm run verify` and check the Step 0 counts. No dependency or lockfile change needs undoing.
+
+## Decisions put to the owner
+
+| Decision | Options | Recommended | Owner's answer |
+|---|---|---|---|
+| **D1 How Newman is provided** | (a) a Docker image pinned by digest, run by `run.mjs`; (b) npm devDependency (v1, stopped on audit) | **(a)**. The owner's choice of 2026-12-25; no npm dependency and an unchanged audit baseline. | **(a)**, 2026-12-25 (Gary Brooks) |
+| **D2 Target** | (a) local SUT only, refusing any non-loopback host; (b) allow a remote host without a reset | **(a)**, as in v1 | **(a)**, 2026-12-25 (Gary Brooks) |
+| **D3 Rejection cases** | (a) one request driven by `rejections.data.json`; (b) six separate requests | **(a)**, as in v1 | **(a)**, 2026-12-25 (Gary Brooks) |
+| **D4 Reset location** | (a) guarded Node runner on the host; (b) in the collection | **(a)**, as in v1 | **(a)**, 2026-12-25 (Gary Brooks) |
+| **D5 CI** | (a) a separate failing step, plus `check:style-06` in `static` and a JUnit artefact; (b) local-only | **(a)**, as in v1 | **(a)**, 2026-12-25 (Gary Brooks) |
+| **D6 DR-PB-12 amendment** | (a) TypeScript styles keep tsconfig and typecheck, and non-TypeScript styles carry `check:style-NN`; (b) a new decision record | **(a)**, as in v1 | **(a)**, 2026-12-25 (Gary Brooks) |
+| **D7 Names** | (a) `PB-STYLE-04`, `test-style-06`; (b) folder `test-style-04` | **(a)**, as in v1 | **(a)**, 2026-12-25 (Gary Brooks) |
+| **D8 Which image** | (a) Postman's official `postman/newman:6.1.3-alpine@sha256:d9b5e780…a5198` (frozen since 2024-06-10); (b) our own image built from a digest-pinned `node:24-alpine` with `newman@6.2.3`, which adds a Dockerfile, a build step and an in-image lockfile | **(a)**. Simplest and from the official publisher. Its age is stated in the README and the pin policy, and (b) stays open as a later refresh. | **(a)**, 2026-12-25 (Gary Brooks) |
+
+## Owner authorisation
+
+Gary Brooks approved `PB-STYLE-04` v2 on 25 December 2026:
+
+> Approve PB-STYLE-04 v2
+
+Decisions D1 to D8 were all set to (a) as recommended, so Newman runs from Postman's official `postman/newman:6.1.3-alpine` image pinned by digest. Scope authorised: steps 1 to 9 above on branch `feat/pb-style-04-test-style-06`, ending in an unmerged PR. Gary Brooks keeps merge authority.

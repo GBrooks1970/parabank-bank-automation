@@ -1,11 +1,12 @@
 ---
 version: 1
 created: 2026-12-25T08:04Z
-updated: 2026-12-25T10:29Z
+updated: 2026-12-25T21:25Z
 project: parabank-bank-automation
 type: implementation-plan
 item: PB-STYLE-04
-status: approved
+status: superseded
+superseded-by: 2026-12-25_pb-style-04-postman-newman-test-style-06_v2.md
 approved: "2026-12-25"
 approved-by: Gary Brooks
 merge-authority: owner
@@ -164,3 +165,22 @@ Gary Brooks approved `PB-STYLE-04` v1 on 25 December 2026:
 > Approve PB-STYLE-04 v1
 
 Decisions D1 to D7 were all set to (a) as recommended. Scope authorised: steps 1 to 9 above on branch `feat/pb-style-04-test-style-06`, ending in an unmerged PR. Gary Brooks keeps merge authority.
+
+## Outcome
+
+### Step 0 stop: Newman audit findings (2026-12-25)
+
+Newman was installed in a scratch folder outside the repository on PC C. `npm view newman` reports the latest version, `6.2.3`, with `engines.node >=16`, which covers CI's Node 24. `npx newman --version` printed `6.2.3`.
+
+Running `npm audit --omit=optional` on that install reported 20 findings: 1 critical, 12 high and 7 moderate.
+  - Critical: `handlebars` 4.7.8, through `postman-runtime`.
+  - High, by package: `@faker-js/faker`, `flatted`, `httpntlm`, `lodash` 4.17.21, `node-forge`, `underscore` and `uvm`, plus the `postman-*` packages and `newman` itself, which inherit them.
+  - npm's only offered fix is `newman@4.6.1`, a breaking downgrade.
+
+For comparison, ParaBank's current root baseline is 14 findings: 0 critical, 4 high (`@serenity-js/playwright-test`, `@serenity-js/rest`, `@serenity-js/serenity-bdd`, `axios`) and 10 moderate.
+
+The plan's risk rule ("if a high finding has no fix, stop and put it to the owner") applies. No repository file was changed apart from this record, and the SUT probe and baseline were not run.
+
+### Superseded by v2 (2026-12-25)
+
+This plan is superseded by [v2](2026-12-25_pb-style-04-postman-newman-test-style-06_v2.md), which runs Newman from a digest-pinned Docker image. Gary Brooks chose "Run Newman in Docker" after the Step 0 stop above and approved v2 on 25 December 2026. Nothing from this version was implemented.

@@ -1,7 +1,7 @@
 ---
-version: 4
+version: 5
 created: 2026-10-07T08:03Z
-updated: 2026-12-25T10:29Z
+updated: 2026-12-25T21:25Z
 project: parabank-bank-automation
 type: implementation-plan-index
 language: en-GB
@@ -13,7 +13,8 @@ Every implementation plan is written to a file here before implementation starts
 
 | Plan | Item | Presented | Status | Delivered |
 |---|---|---|---|---|
-| [Postman and Newman test style v1](2026-12-25_pb-style-04-postman-newman-test-style-06.md) | PB-STYLE-04 `test-style-06/`: the fund-transfer brief as a Postman collection run by Newman | 2026-12-25 | approved by Gary Brooks on 2026-12-25 (D1 to D7 (a)) | in-progress |
+| [Postman and Newman test style v2: Newman in Docker](2026-12-25_pb-style-04-postman-newman-test-style-06_v2.md) | PB-STYLE-04 `test-style-06/`: the fund-transfer brief as a Postman collection run by Newman in a pinned container | 2026-12-25 | approved by Gary Brooks on 2026-12-25 (D1 to D8 (a)) | in progress; Step 0 next |
+| [Postman and Newman test style v1](2026-12-25_pb-style-04-postman-newman-test-style-06.md) | PB-STYLE-04 `test-style-06/`: the fund-transfer brief as a Postman collection run by Newman | 2026-12-25 | approved by Gary Brooks on 2026-12-25 (D1 to D7 (a)) | stopped at Step 0 on 2026-12-25 (Newman npm audit); superseded by v2 on 2026-12-25 |
 | [Tag lint fails on a missing lane v2](2026-12-15_pb-ns5-tag-lint-missing-lane.md) | Potential Next Step 5 (Risk PBR-10) Fail the tag lint when a lane has no feature files | 2026-12-15 | implemented. Owner approval 2026-12-15 | [#94](https://github.com/GBrooks1970/parabank-bank-automation/pull/94) (`8cdd37e`, 2026-12-15) |
 | [Development workflow v1](2026-12-08_lifecycle-p7-b1-workflow.md) | LIFECYCLE-P7-B1 | 2026-12-08 | implemented. Owner approval 2026-12-08 | [#88](https://github.com/GBrooks1970/parabank-bank-automation/pull/88) (`111638d`, 2026-12-08) |
 | [`2026-10-07_pb-pin-06-maven-builder-refresh.md`](2026-10-07_pb-pin-06-maven-builder-refresh.md) | PB-PIN-06 Refresh the stale MavenBuilder container image pin | 2026-10-07 | implemented | [#49](https://github.com/GBrooks1970/parabank-bank-automation/pull/49) (`25c83b8`, 2026-10-07) |
