@@ -1,16 +1,19 @@
 ---
 version: 2
 created: 2026-12-25T10:40Z
-updated: 2026-12-26T08:17Z
+updated: 2026-12-26T10:05Z
 project: parabank-bank-automation
 type: implementation-plan
 item: PB-STYLE-04
 supersedes: 2026-12-25_pb-style-04-postman-newman-test-style-06.md
-status: approved
+status: implemented
 approved: "2026-12-25"
 approved-by: Gary Brooks
 merge-authority: owner
-delivered: pending
+delivered: "2026-12-26"
+delivered-by: Gary Brooks
+pull-request: https://github.com/GBrooks1970/parabank-bank-automation/pull/98
+merge-commit: 9e04a37cd251b65925734ed42ce6762fab3ebd2f
 language: en-GB
 ---
 
@@ -250,4 +253,14 @@ Decisions D1 to D8 were all set to (a) as recommended, so Newman runs from Postm
     - (e) With the container stopped, the run failed in 0.7 s with "the SUT is not reachable at http://localhost:8090 … Start it with: …", exit 1. The container was then restarted, and `gate.ps1` passed.
     - (f) A tag-only image made `check:style-06` fail with "run.mjs must pin DEFAULT_NEWMAN_IMAGE by @sha256 digest", exit 1.
   - **Verification 5:** the diff against `main` touches 19 files. They are the planned ones plus `docs/design-document.md` and the plan records. There is no lockfile change.
-  - **Not yet done:** Verification 6 (PR CI on Linux, then `main` CI) and step 9.
+  - **Then open:** Verification 6 (PR CI on Linux, then `main` CI) and step 9, both recorded below.
+
+### Verification 6, merge and step 9 (2026-12-26)
+
+  - **PR CI:** [run 51921685147](https://github.com/GBrooks1970/parabank-bank-automation/actions/runs/51921685147) on head `bbe1dd7` passed. `static` took 16 s and `sut-boot-gate` 2 min 47 s; Pages was skipped, as usual for a PR.
+    - The Linux path works: `docker run --rm --network host --user 1001:1001 …` printed "pass1 ran 5 test requests, 0 failures", "pass2 ran 6 test requests, 0 failures" and "PASS - 11 of 11 test requests, 0 failures".
+    - The lane took about 4.2 s, including a digest pull of about 1.8 s. The `test-style-06-newman` artefact uploaded at 35,452 bytes.
+  - **Merge:** the owner (`GBrooks1970`) merged PR [#98](https://github.com/GBrooks1970/parabank-bank-automation/pull/98) as merge commit `9e04a37` at 2026-12-26T09:44:44Z.
+  - **Post-merge `main` CI:** [run 51930008393](https://github.com/GBrooks1970/parabank-bank-automation/actions/runs/51930008393) on `9e04a37` passed. `static` took 17 s, `sut-boot-gate` 2 min 40 s (with "PASS - 11 of 11 test requests, 0 failures") and Pages 11 s.
+  - **Step 9:** implementation log [`2026-12-26_pb-style-04-test-style-06.md`](../implementation-logs/2026-12-26_pb-style-04-test-style-06.md), walkthrough [`2026-12-26_pb-style-04-test-style-06.md`](../walkthroughs/2026-12-26_pb-style-04-test-style-06.md), and backlog v57.
+  - **Still open:** the portfolio capability-matrix row goes in the `PED-POSTMAN-01` PR, as step 9 says.
