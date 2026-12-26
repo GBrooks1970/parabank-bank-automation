@@ -65,7 +65,7 @@ removal trigger.
 
 ## Offline Kanban generator pinning
 
-Under `PB-4(a)`, `portfolio-kanban-generator@1.2.1` (zero runtime dependencies) is pinned
+Under `PB-4(a)`, `portfolio-kanban-generator@1.4.0` (zero runtime dependencies) is pinned
 in `devDependencies` and audited in `package-lock.json` alongside the rest of the toolchain.
 `npm run lint:kanban` and `npm run kanban:sync` invoke the local binary directly rather than
 downloading from the npm registry via `npx --yes`.

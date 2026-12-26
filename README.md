@@ -183,7 +183,7 @@ The same snapshot publishes the implementation Kanban board at
 [`/kanban/`](https://gbrooks1970.github.io/parabank-bank-automation/kanban/). The board,
 [`parabank-bank-automation_implementation-kanban_v1.html`](parabank-bank-automation_implementation-kanban_v1.html),
 is generated from [`docs/backlog.md`](docs/backlog.md) by the pinned dev-dependency
-`portfolio-kanban-generator@1.2.1` (`risk-block` dialect). After editing the backlog, run
+`portfolio-kanban-generator@1.4.0` (`risk-block` dialect). After editing the backlog, run
 `npm run kanban:sync` and commit the board; the `static` CI job runs `npm run lint:kanban`, which
 fails when the committed board is out of step with the backlog.
 
