@@ -142,3 +142,53 @@ test('promotePerfSnapshot throws and refuses promotion on provenance mismatch', 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('MUST-FAIL (Next Step 6): promotePerfSnapshot refuses missing summary, malformed JSON, and missing HTML without touching reportDir', () => {
+  const provenance = {
+    generatedAt: '2026-12-26T12:00:00.000Z',
+    sourceRef: 'abcdef1234567890abcdef1234567890abcdef12',
+  };
+
+  // (1) missing perf-summary.json
+  const r1 = makeTempRoot();
+  try {
+    const runOutput = join(r1, 'perf/run-output');
+    const reportDir = join(r1, 'perf/report');
+    mkdirSync(runOutput, { recursive: true });
+    writeFileSync(join(runOutput, 'perf-summary.html'), '<html></html>', 'utf8');
+    assert.throws(() => promotePerfSnapshot(runOutput, reportDir, provenance), /perf-summary\.json does not exist/);
+    assert.equal(existsSync(reportDir), false);
+  } finally {
+    rmSync(r1, { recursive: true, force: true });
+  }
+
+  // (2) malformed JSON in perf-summary.json
+  const r2 = makeTempRoot();
+  try {
+    const runOutput = join(r2, 'perf/run-output');
+    const reportDir = join(r2, 'perf/report');
+    mkdirSync(runOutput, { recursive: true });
+    writeFileSync(join(runOutput, 'perf-summary.json'), '{not valid json', 'utf8');
+    writeFileSync(join(runOutput, 'perf-summary.html'), '<html></html>', 'utf8');
+    assert.throws(() => promotePerfSnapshot(runOutput, reportDir, provenance), /malformed JSON/);
+    assert.equal(existsSync(reportDir), false);
+  } finally {
+    rmSync(r2, { recursive: true, force: true });
+  }
+
+  // (3) missing both index.html and perf-summary.html
+  const r3 = makeTempRoot();
+  try {
+    const runOutput = join(r3, 'perf/run-output');
+    const reportDir = join(r3, 'perf/report');
+    mkdirSync(runOutput, { recursive: true });
+    writeFileSync(join(runOutput, 'perf-summary.json'), JSON.stringify({ metrics: {}, provenance }), 'utf8');
+    assert.throws(
+      () => promotePerfSnapshot(runOutput, reportDir, provenance),
+      /neither index\.html nor perf-summary\.html exists/
+    );
+    assert.equal(existsSync(reportDir), false);
+  } finally {
+    rmSync(r3, { recursive: true, force: true });
+  }
+});

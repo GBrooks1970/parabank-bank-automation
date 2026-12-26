@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Prepare the ParaBank SUT image: fetch the pinned upstream source, build the WAR
     in a digest-pinned containerised Maven (no host toolchain needed), rename it for a
@@ -101,7 +101,15 @@ function Get-ImagePinDrift {
         }
     }
 
-    $resolvedDigest = $resolvedJson | ConvertFrom-Json
+    try {
+        $resolvedDigest = $resolvedJson | ConvertFrom-Json
+    } catch {
+        return [pscustomobject]@{
+            Name    = $Pin.Name
+            Tag     = $Pin.Tag
+            Message = "Could not parse the registry digest JSON for $($Pin.Name) tag '$($Pin.Tag)': $($_.Exception.Message)"
+        }
+    }
     if ($resolvedDigest -ne $Pin.Digest) {
         return [pscustomobject]@{
             Name    = $Pin.Name

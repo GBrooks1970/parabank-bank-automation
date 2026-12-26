@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 // @ts-ignore: untyped ESM helper script
@@ -86,27 +88,54 @@ test('docker-compose.yml image tag matches build-sut.ps1 UpstreamCommit short SH
   );
 });
 
-test('MUST-FAIL: compose tag mismatch validation rejects mismatched upstream commit (D-T16-6)', () => {
-  const buildSutText = readFileSync(join(ROOT, 'scripts', 'build-sut.ps1'), 'utf8');
+test('MUST-FAIL (Next Step 7, R-02): real pwsh scripts/build-sut.ps1 rejects mismatched commit, missing pin file, and malformed pin digest before Git/Docker', () => {
+  const buildSutPath = join(ROOT, 'scripts', 'build-sut.ps1');
+  const buildSutText = readFileSync(buildSutPath, 'utf8');
 
-  // Verify that the validation logic exists in build-sut.ps1
-  assert.match(buildSutText, /COMPOSE IMAGE TAG MISMATCH/);
-  assert.match(buildSutText, /docker-compose\.yml/);
+  // Verify ConvertFrom-Json is wrapped in try/catch for malformed CLI output resilience (R-02)
+  assert.match(buildSutText, /try\s*\{\s*\$resolvedDigest\s*=\s*\$resolvedJson\s*\|\s*ConvertFrom-Json\s*\}\s*catch/);
 
-  // Pure logic replica test
-  function validateComposeTag(composeTag: string, upstreamCommit: string): void {
-    const expected = upstreamCommit.length >= 7 ? upstreamCommit.substring(0, 7) : upstreamCommit;
-    if (composeTag !== expected) {
-      throw new Error(`COMPOSE IMAGE TAG MISMATCH: got '${composeTag}', expected '${expected}'`);
-    }
-  }
-
-  // Matches
-  assert.doesNotThrow(() => validateComposeTag('d1bf006', 'd1bf0068a961e10f0d2d65c84b9a10dc7bd2c8b1'));
-
-  // Mismatches
-  assert.throws(
-    () => validateComposeTag('d1bf006', '1234567890abcdef1234567890abcdef12345678'),
-    /COMPOSE IMAGE TAG MISMATCH: got 'd1bf006', expected '1234567'/
+  // (1) Mismatched -UpstreamCommit fails fast with COMPOSE IMAGE TAG MISMATCH
+  const mismatch = spawnSync(
+    'pwsh',
+    ['-NoProfile', '-File', buildSutPath, '-UpstreamCommit', '1234567890abcdef1234567890abcdef12345678'],
+    { cwd: ROOT, encoding: 'utf8' }
   );
+  assert.notEqual(mismatch.status, 0, 'Expected build-sut.ps1 to exit non-zero on mismatched UpstreamCommit');
+  assert.match(
+    `${mismatch.stdout}\n${mismatch.stderr}`,
+    /COMPOSE IMAGE TAG MISMATCH[\s\S]*expected 'parabank:1234567'/
+  );
+
+  const tmp = mkdtempSync(join(tmpdir(), 'pb-build-sut-neg-'));
+  try {
+    // (2) Missing -ImagePinsPath fails fast before Docker
+    const missingPins = spawnSync(
+      'pwsh',
+      ['-NoProfile', '-File', buildSutPath, '-ValidateImagePinsOnly', '-ImagePinsPath', join(tmp, 'does-not-exist.psd1')],
+      { cwd: ROOT, encoding: 'utf8' }
+    );
+    assert.notEqual(missingPins.status, 0, 'Expected build-sut.ps1 to exit non-zero on missing ImagePinsPath');
+    assert.match(`${missingPins.stdout}\n${missingPins.stderr}`, /Container image pin file not found/);
+
+    // (3) Malformed digest in -ImagePinsPath fails fast before Docker
+    const badPinsPath = join(tmp, 'bad-pins.psd1');
+    writeFileSync(
+      badPinsPath,
+      `@{
+  MavenBuilder = @{ Tag = 'maven:3.9.16-eclipse-temurin-17-noble'; Digest = 'not-a-sha256' }
+  ParaBankRuntime = @{ Tag = 'tomcat:10.1.57-jre21-temurin-noble'; Digest = 'sha256:0d187897e49c9ef3f642f52d19db7f4eab20657f4ab086e680481e10eb69d3fa' }
+}\n`,
+      'utf8'
+    );
+    const badPins = spawnSync(
+      'pwsh',
+      ['-NoProfile', '-File', buildSutPath, '-ValidateImagePinsOnly', '-ImagePinsPath', badPinsPath],
+      { cwd: ROOT, encoding: 'utf8' }
+    );
+    assert.notEqual(badPins.status, 0, 'Expected build-sut.ps1 to exit non-zero on invalid sha256 digest');
+    assert.match(`${badPins.stdout}\n${badPins.stderr}`, /absent or invalid sha256 Digest/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });
