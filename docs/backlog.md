@@ -816,9 +816,9 @@ It runs against the pinned SUT. The owner approved D1–D5 as recommended on 202
 - [x] Step 0 probe recorded (plan v2, Outcome): image pulled and run (Newman 6.1.3, Node 16.20.2), container reaches the SUT through `host.docker.internal`, all 11 cases as observed, `verify` and audit baselines taken
 - [x] Collection, environment, data file, runner and `scripts/check-style-06.mjs`; `test-style-06` scanned by `destructive-call-sites.test.ts`
 - [x] CI: `check:style-06` in `static`; `test:style-06` and its Newman report artefact after style 03
-- [ ] `npm run test:style-06` 11/11 on 3 consecutive local runs, with durations
-- [ ] Must-fail controls (a) to (f) red as stated in the plan
-- [ ] `npm run verify` and `npm audit --omit=optional` equal the Step 0 baseline; `package-lock.json` unchanged
+- [x] `npm run test:style-06` 11/11 on 3 consecutive local runs (5.8 s, 4.8 s, 4.7 s)
+- [x] Must-fail controls (a) to (f) red as stated in the plan (recorded in plan v2, Outcome)
+- [x] `npm run verify` green with the Step 0 counts (45 s); `npm audit --omit=optional` 0 critical, 4 high, 10 moderate on an unchanged `package-lock.json`
 - [ ] PR CI green on the final head (proves the Linux `--network host` path); owner merge
 - [ ] Post-merge `main` CI green
 - [ ] Portfolio capability-matrix row (in the `PED-POSTMAN-01` PR)

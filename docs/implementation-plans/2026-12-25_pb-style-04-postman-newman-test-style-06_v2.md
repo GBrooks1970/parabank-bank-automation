@@ -1,7 +1,7 @@
 ---
 version: 2
 created: 2026-12-25T10:40Z
-updated: 2026-12-26T08:06Z
+updated: 2026-12-26T08:17Z
 project: parabank-bank-automation
 type: implementation-plan
 item: PB-STYLE-04
@@ -226,3 +226,28 @@ Decisions D1 to D8 were all set to (a) as recommended, so Newman runs from Postm
     - `test:style-03` passed 12 of 12 in 13.3 s.
     - `report:style-03` passed.
     - `check:style-03-report` printed: "all 12 scenarios present and SUCCESS; HTML report present".
+
+### Steps 3 to 7 and local verification (2026-12-26, PC C)
+
+  - **Commits:** `5ceb5fa` (steps 3 to 6: scripts, `.gitignore`, `test-style-06/` files, `scripts/check-style-06.mjs`, the DR-PB-13 scan, CI) and `3015a7a` (step 7: docs).
+  - **Deviations from the plan, all small:**
+    - `run.mjs` carries its own loopback check, with the same host list as `src/quality/target-guard.ts`, instead of importing the `.ts` guard. Importing works on Node 24 but prints a module-type warning, and `engines` still allows Node 20. The DR-PB-13 marker is the refusal text.
+    - The count gate counts each request once per iteration, because Newman writes one execution per HTTP call. The balance and ledger checks use `pm.sendRequest`, so a request can appear up to three times. The first run, before this fix, reported "ran 29".
+    - The decision register's amendment rule requires the design document to change in the same PR, so design document v1.13 extends §5.11. The plan's file list didn't name it.
+    - The Newman pin sits in a new "Test-tool images pinned in their runners" subsection of the pin policy, not in the "Current reviewed pins" table, because that table is defined as derived from `config/container-image-pins.psd1`.
+    - `npm run kanban:sync` reported "already in sync" (12 tickets). The `risk-block` dialect reads risks, not delivery items, so no ticket was added.
+  - **Verification 1:** `check:style-06` OK, and `test:unit` 120 of 120.
+  - **Verification 2:** `test:style-06` three runs in a row, each 11 of 11 with 0 failures (pass 1: 5 test requests, pass 2: 6), in 5.8 s, 4.8 s and 4.7 s. The image was already cached from Step 0, where the digest pull took 6 s.
+  - **Verification 3:**
+    - `verify` passed in 45 s with the baseline counts and the HTML report.
+    - `npm audit --omit=optional` gave 14 findings (0 critical, 4 high, 10 moderate). The same unchanged lockfile gave 14 on 2026-12-25 and 17 earlier on 2026-12-26, so the advisory feed moved between runs, not the dependencies.
+    - `package-lock.json` has 0 diff lines against `main`.
+  - **Verification 4, must-fail controls, each reverted with `git checkout`:**
+    - (a) A ledger expectation of 1358 cents gave "expected 1357 to equal 1358" and `FAILED - pass1: Newman exited 1; 1 failure(s)`, exit 1.
+    - (b) `PARABANK_URL=https://parabank.parasoft.com` gave "Test style 06 refuses PARABANK_URL=… Docker was not started (DR-PB-13)", exit 1, and no `docker run` line was printed.
+    - (c) Renaming `Rejections` gave "pass2: Newman exited 1; pass2: no JSON report written; expected 11 test requests, ran 5", exit 1.
+    - (d) `initializeDB` in a collection URL made `check:style-06` fail with "names a destructive operation", exit 1.
+    - (e) With the container stopped, the run failed in 0.7 s with "the SUT is not reachable at http://localhost:8090 … Start it with: …", exit 1. The container was then restarted, and `gate.ps1` passed.
+    - (f) A tag-only image made `check:style-06` fail with "run.mjs must pin DEFAULT_NEWMAN_IMAGE by @sha256 digest", exit 1.
+  - **Verification 5:** the diff against `main` touches 19 files. They are the planned ones plus `docs/design-document.md` and the plan records. There is no lockfile change.
+  - **Not yet done:** Verification 6 (PR CI on Linux, then `main` CI) and step 9.
