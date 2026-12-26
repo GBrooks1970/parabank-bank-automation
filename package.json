@@ -5,7 +5,7 @@
   "description": "Test automation against the ParaBank demo bank: API-first screenplay BDD lane and a Serenity/JS + Playwright + Cucumber UI journey lane.",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": "^22.22.2 || ^24.15.0 || >=26"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -28,8 +28,9 @@
     "check:report": "tsx scripts/check-report.ts",
     "prepare:pages": "tsx scripts/prepare-pages-report.ts",
     "check:pages": "tsx scripts/check-pages-report.ts",
-    "lint:kanban": "npx --yes portfolio-kanban-generator@1.2.1 --project parabank-bank-automation --dialect risk-block --check",
-    "kanban:sync": "npx --yes portfolio-kanban-generator@1.2.1 --project parabank-bank-automation --dialect risk-block",
+    "lint:kanban": "portfolio-kanban-generator --project parabank-bank-automation --dialect risk-block --check",
+    "kanban:sync": "portfolio-kanban-generator --project parabank-bank-automation --dialect risk-block",
+    "audit:ci": "node scripts/check-dependency-audit.mjs",
     "perf:typecheck": "tsc -p perf/tsconfig.json",
     "perf:build": "npm run perf:typecheck && node perf/build.mjs",
     "perf:run": "tsx scripts/run-perf.mjs",
@@ -37,27 +38,30 @@
     "verify": "npm run typecheck && npm run test:unit && npm run lint:tags && npm run check:smoke-safety && npm run test:api && npm run test:ui && npm run report && npm run check:report"
   },
   "devDependencies": {
-    "@cucumber/cucumber": "^12.9.0",
-    "@playwright/test": "~1.61.1",
-    "@serenity-js/assertions": "^3.44.1",
-    "@serenity-js/console-reporter": "^3.44.1",
-    "@serenity-js/core": "^3.44.1",
-    "@serenity-js/cucumber": "^3.44.1",
-    "@serenity-js/playwright": "^3.44.1",
-    "@serenity-js/playwright-test": "3.44.1",
-    "@serenity-js/rest": "3.44.1",
-    "@serenity-js/serenity-bdd": "^3.43.2",
-    "@serenity-js/web": "^3.44.1",
+    "@cucumber/cucumber": "13.3.0",
+    "@playwright/test": "~1.66.1",
+    "@serenity-js/assertions": "3.50.0",
+    "@serenity-js/console-reporter": "3.50.0",
+    "@serenity-js/core": "3.50.0",
+    "@serenity-js/cucumber": "3.50.0",
+    "@serenity-js/playwright": "3.50.0",
+    "@serenity-js/playwright-test": "3.50.0",
+    "@serenity-js/rest": "3.50.0",
+    "@serenity-js/serenity-bdd": "3.50.0",
+    "@serenity-js/web": "3.50.0",
     "@types/k6": "^2.0.1",
     "@types/node": "^26.1.1",
     "ajv": "^8.20.0",
     "ajv-formats": "3.0.1",
     "esbuild": "^0.28.1",
-    "playwright": "~1.61.1",
+    "playwright": "~1.66.1",
+    "portfolio-kanban-generator": "1.2.1",
     "tsx": "^4.23.1",
     "typescript": "^7.0.2"
   },
   "overrides": {
-    "axios": "1.20.0"
+    "@cucumber/cucumber@13.3.0": {
+      "semver": "7.8.6"
+    }
   }
 }
