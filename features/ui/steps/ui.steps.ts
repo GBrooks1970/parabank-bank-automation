@@ -35,6 +35,7 @@ import {
   TheNewAccountId,
   TheNewLoanAccountId,
   TheOverviewTableText,
+  TheRestAccount,
   TheRestAccountBalance,
   TheRestAccountCustomerId,
   TheRestTransactionDescriptions,
@@ -133,7 +134,10 @@ Given('the REST balances of accounts {int} and {int} are recorded', async functi
 // ---------- FR-A2 open account ----------
 
 When('she opens a new {string} account funded from account {int} through the UI', async function (this: PBWorld, type: string, from: number) {
-  await paula().attemptsTo(OpenNewAccount(type as 'CHECKING' | 'SAVINGS', from));
+  if (type !== 'CHECKING' && type !== 'SAVINGS') {
+    throw new Error(`Unsupported UI account type '${type}' (expected 'CHECKING' or 'SAVINGS')`);
+  }
+  await paula().attemptsTo(OpenNewAccount(type, from));
 });
 
 Then('the UI confirms the new account and its id is captured', async function (this: PBWorld) {
@@ -146,11 +150,11 @@ Then('the UI confirms the new account and its id is captured', async function (t
 
 Then('via REST the new account belongs to customer {int} with a positive opening balance', async function (this: PBWorld, customerId: number) {
   const newAccountId = await paula().answer(theNotes().get('uiNewAccountId'));
-  const balance = await paula().answer(TheRestAccountBalance.of(newAccountId));
+  const account = await paula().answer(TheRestAccount.withId(newAccountId));
   await paula().attemptsTo(
-    Ensure.that(TheRestAccountCustomerId.of(newAccountId), equals(customerId)),
-    Ensure.that(TheRestAccountBalance.of(newAccountId), isGreaterThan(0)),
-    theNotes().set('uiNewAccountBalance', balance)
+    Ensure.that(TheRestAccountCustomerId.from(newAccountId, account), equals(customerId)),
+    Ensure.that(TheRestAccountBalance.from(newAccountId, account), isGreaterThan(0)),
+    theNotes().set('uiNewAccountBalance', account.balance)
   );
 });
 
@@ -197,7 +201,6 @@ When('she pays a bill of ${float} to a generated payee from account {int} throug
   const payeeName = `Payee-${Date.now().toString(36)}`;
   await paula().attemptsTo(
     theNotes().set('payeeName', payeeName),
-    theNotes().set('billAmount', amount),
     PayBill(payeeName, amount, from)
   );
 });

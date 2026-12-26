@@ -1,4 +1,4 @@
-import { Answerable, Question } from '@serenity-js/core';
+import { Answerable, d, Question } from '@serenity-js/core';
 import { Text } from '@serenity-js/web';
 import { CallParaBankRest } from '../abilities';
 import { Account, Transaction } from '../../api/types';
@@ -30,7 +30,7 @@ export const TheNewLoanAccountId = () => Text.of(LoanPage.newLoanAccountId).desc
 
 export const TheRestAccount = {
   withId: (accountId: Answerable<number>) =>
-    Question.about(`the REST account details of account ${accountId}`, async (actor) => {
+    Question.about(d`the REST account details of account ${accountId}`, async (actor) => {
       const id = await actor.answer(accountId);
       const rest = CallParaBankRest.as(actor);
       const res = await rest.call((c) => c.account(id));
@@ -43,23 +43,27 @@ export const TheRestAccount = {
 
 export const TheRestAccountBalance = {
   of: (accountId: Answerable<number>) =>
-    Question.about(`the REST balance of account ${accountId}`, async (actor) => {
+    Question.about(d`the REST balance of account ${accountId}`, async (actor) => {
       const account = await actor.answer(TheRestAccount.withId(accountId));
       return account.balance;
-    })
+    }),
+  from: (accountId: Answerable<number>, account: Account) =>
+    Question.about(d`the REST balance of account ${accountId}`, () => account.balance)
 };
 
 export const TheRestAccountCustomerId = {
   of: (accountId: Answerable<number>) =>
-    Question.about(`the REST customer id of account ${accountId}`, async (actor) => {
+    Question.about(d`the REST customer id of account ${accountId}`, async (actor) => {
       const account = await actor.answer(TheRestAccount.withId(accountId));
       return account.customerId;
-    })
+    }),
+  from: (accountId: Answerable<number>, account: Account) =>
+    Question.about(d`the REST customer id of account ${accountId}`, () => account.customerId)
 };
 
 export const TheRestTransactions = {
   forAccount: (accountId: Answerable<number>) =>
-    Question.about(`the REST transactions of account ${accountId}`, async (actor) => {
+    Question.about(d`the REST transactions of account ${accountId}`, async (actor) => {
       const id = await actor.answer(accountId);
       const rest = CallParaBankRest.as(actor);
       const res = await rest.call((c) => c.transactions(id));
@@ -72,7 +76,7 @@ export const TheRestTransactions = {
 
 export const TheRestTransactionDescriptions = {
   forAccount: (accountId: Answerable<number>) =>
-    Question.about(`the REST transaction descriptions of account ${accountId}`, async (actor) => {
+    Question.about(d`the REST transaction descriptions of account ${accountId}`, async (actor) => {
       const transactions = await actor.answer(TheRestTransactions.forAccount(accountId));
       return transactions.map((t) => t.description);
     })

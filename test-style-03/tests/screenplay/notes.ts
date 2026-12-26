@@ -1,5 +1,5 @@
 import { notes } from '@serenity-js/core';
-import { Account } from './api/endpoints';
+import { Account, Transaction } from './api/endpoints';
 
 /**
  * What an actor remembers between interactions, in Screenplay terms: their notepad
@@ -13,6 +13,7 @@ export interface ParaBankNotes {
   checkingBalanceBefore: number;
   savingsBalanceBefore: number;
   knownTransactionIds: number[];
+  newLedgerEntry: Transaction;
 }
 
 export const theNotes = () => notes<ParaBankNotes>();

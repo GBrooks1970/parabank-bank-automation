@@ -6,11 +6,11 @@ import { cents } from './screenplay/api/endpoints';
 import {
   AnOverdraftAmount,
   TheBalanceChangeOf,
-  TheNewLedgerEntriesOf,
+  TheBalanceOf,
   TheOnlyNewLedgerEntryOf
 } from './screenplay/api/questions';
 import { DiscoverTheStandardCustomer, RecordTheBalanceOf, RecordTheTransactionIdsOf, TransferViaTheApi } from './screenplay/api/tasks';
-import { idOf } from './screenplay/notes';
+import { idOf, theNotes } from './screenplay/notes';
 import { IS_LOCAL_TARGET } from '../playwright.config';
 
 /**
@@ -157,7 +157,9 @@ test.describe('ParaBank fund transfer API', () => {
           RecordTheBalanceOf('checking'),
           TransferViaTheApi({ fromAccountId: idOf('checking'), toAccountId: idOf('savings'), amount: AnOverdraftAmount() }),
           Ensure.that(LastResponse.status(), equals(200)),
-          Ensure.that(TheBalanceChangeOf('checking'), isLessThan(0))
+          // R-03: assert the resulting balance itself is negative (matching test-style-02:133),
+          // not merely that the balance decreased (which would pass on a $0 cap).
+          Ensure.that(TheBalanceOf(idOf('checking')), isLessThan(0))
         );
       });
     });
@@ -173,11 +175,13 @@ test.describe('ParaBank fund transfer API', () => {
         RecordTheTransactionIdsOf('checking'),
         TransferViaTheApi({ fromAccountId: idOf('checking'), toAccountId: idOf('savings'), amount }),
         Ensure.that(LastResponse.status(), equals(200)),
-        Ensure.that(TheNewLedgerEntriesOf(idOf('checking'), amount).length, equals(1)),
-        Ensure.that(TheOnlyNewLedgerEntryOf(idOf('checking'), amount).accountId, equals(idOf('checking'))),
-        Ensure.that(TheOnlyNewLedgerEntryOf(idOf('checking'), amount).type, equals('Debit')),
-        Ensure.that(TheOnlyNewLedgerEntryOf(idOf('checking'), amount).description, equals('Funds Transfer Sent')),
-        Ensure.that(TheOnlyNewLedgerEntryOf(idOf('checking'), amount).amount.as(cents), equals(cents(amount)))
+        // R-03: fetch once via TheOnlyNewLedgerEntryOf (which asserts exact count === 1)
+        // and cache in notes so the four field checks avoid 4 redundant GET requests.
+        theNotes().set('newLedgerEntry', TheOnlyNewLedgerEntryOf(idOf('checking'), amount)),
+        Ensure.that(theNotes().get('newLedgerEntry').accountId, equals(idOf('checking'))),
+        Ensure.that(theNotes().get('newLedgerEntry').type, equals('Debit')),
+        Ensure.that(theNotes().get('newLedgerEntry').description, equals('Funds Transfer Sent')),
+        Ensure.that(theNotes().get('newLedgerEntry').amount.as(cents), equals(cents(amount)))
       );
     });
   });

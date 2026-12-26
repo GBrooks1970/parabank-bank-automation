@@ -1,7 +1,7 @@
 // Generate the Serenity BDD HTML report from the Serenity/JS JSON artefacts.
 // The Serenity BDD CLI is a Java tool, so this is a no-op where Java is unavailable
 // (local dev) and runs for real in CI. Either way, verify still validates the JSON
-// artefacts (scripts/check-report.mjs) — the HTML is the human-facing rendering of them.
+// artefacts (scripts/check-report.ts) — the HTML is the human-facing rendering of them.
 import { execSync } from 'node:child_process';
 
 // 4.2.34 (the Serenity/JS package default) emits a stale jquery-ui/1.14.1 path.

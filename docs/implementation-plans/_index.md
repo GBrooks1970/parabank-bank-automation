@@ -1,7 +1,7 @@
 ---
-version: 6
+version: 7
 created: 2026-10-07T08:03Z
-updated: 2026-12-26T10:05Z
+updated: 2026-12-26T12:56Z
 project: parabank-bank-automation
 type: implementation-plan-index
 language: en-GB
@@ -13,6 +13,7 @@ Every implementation plan is written to a file here before implementation starts
 
 | Plan | Item | Presented | Status | Delivered |
 |---|---|---|---|---|
+| [XPS-01 Tranche 3 remediation, toolchain alignment, fail-closed gates and oracle hardening v1](2026-12-23_pb-maint-01-xps-01-tranche-3-remediation.md) | PB-MAINT-01 XPS-01 Tranche 3 remediation (review R-01..R-09, Potential Next Steps 6-7, live audit and D4/D6) | 2026-12-23 | approved. Approved by the project owner on 2026-12-23 (PB-1(a) to PB-6(a)) | pending |
 | [Postman and Newman test style v2: Newman in Docker](2026-12-25_pb-style-04-postman-newman-test-style-06_v2.md) | PB-STYLE-04 `test-style-06/`: the fund-transfer brief as a Postman collection run by Newman in a pinned container | 2026-12-25 | implemented. Approved by Gary Brooks on 2026-12-25 (D1 to D8 (a)) | [#98](https://github.com/GBrooks1970/parabank-bank-automation/pull/98) (`9e04a37`, 2026-12-26) |
 | [Postman and Newman test style v1](2026-12-25_pb-style-04-postman-newman-test-style-06.md) | PB-STYLE-04 `test-style-06/`: the fund-transfer brief as a Postman collection run by Newman | 2026-12-25 | approved by Gary Brooks on 2026-12-25 (D1 to D7 (a)) | stopped at Step 0 on 2026-12-25 (Newman npm audit); superseded by v2 on 2026-12-25 |
 | [Tag lint fails on a missing lane v2](2026-12-15_pb-ns5-tag-lint-missing-lane.md) | Potential Next Step 5 (Risk PBR-10) Fail the tag lint when a lane has no feature files | 2026-12-15 | implemented. Owner approval 2026-12-15 | [#94](https://github.com/GBrooks1970/parabank-bank-automation/pull/94) (`8cdd37e`, 2026-12-15) |

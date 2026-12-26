@@ -41,7 +41,8 @@ Serenity's `Masked` wrapper supplies real password and synthetic SSN values to b
 fields while replacing their report descriptions with `[a masked value]`. Seeded-login
 Gherkin names the public username `john` but deliberately does not print its password. The
 packaging gate rejects unmasked password interactions, the fixed generated password,
-credential-bearing auth/cookie headers, structured tokens, secret-like assignments and
+credential-bearing auth/cookie headers, structured tokens, secret-like assignments,
+`javascript:` URIs in generated root `index.html` and `perf/` HTML, and
 machine-specific workspace paths. The username is public ParaBank demo data and needs no
 secret exception; no password value is allow-listed.
 
@@ -49,10 +50,11 @@ The staged Serenity subtree is otherwise a byte-for-byte copy of the content-ver
 The root evidence page and `evidence.json` are the only generated wrappers.
 
 The report command explicitly selects `net.serenity-bdd:serenity-cli:jar:4.3.4`. The
-Serenity/JS 3.44.1 default CLI 4.2.34 emits a stale `jquery-ui/1.14.1` reference while copying
+earlier Serenity/JS 3.44.1 default CLI 4.2.34 emitted a stale `jquery-ui/1.14.1` reference while copying
 the asset as `jquery-ui-1.14.1`; upstream corrected that report resource before the stable
-4.3.4 release. The fixed Maven coordinate prevents the renderer from drifting and its output
-must still pass the same local-reference and content checks.
+4.3.4 release. Keeping the Maven coordinate explicitly pinned after the `@serenity-js/*@3.50.0`
+upgrade (`PB-MAINT-01`) prevents the renderer from drifting, and its output must still pass
+the same local-reference and content checks.
 
 ## Ownership and recovery
 

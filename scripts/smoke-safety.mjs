@@ -17,29 +17,41 @@ assertLocalSut(BASE_URL, 'The smoke-safety check');
 
 const SEEDED_CUSTOMER = 12212;
 const SERVICES = `${BASE_URL}/parabank/services/bank`;
+const PARSED_TIMEOUT = process.env.PARABANK_SMOKE_TIMEOUT_MS
+  ? Number.parseInt(process.env.PARABANK_SMOKE_TIMEOUT_MS, 10)
+  : undefined;
+const TIMEOUT_OPTION =
+  PARSED_TIMEOUT !== undefined && Number.isSafeInteger(PARSED_TIMEOUT) && PARSED_TIMEOUT > 0
+    ? { timeoutMs: PARSED_TIMEOUT }
+    : {};
 
 async function seed() {
   const res = await withRequestDeadline(
     { method: 'POST' },
-    { operation: 'smoke-safety initializeDB', safePath: '/initializeDB' },
+    { operation: 'smoke-safety initializeDB', safePath: '/initializeDB', ...TIMEOUT_OPTION },
     (signal) => fetch(`${SERVICES}/initializeDB`, { method: 'POST', signal })
   );
   if (res.status !== 204) throw new Error(`initializeDB → HTTP ${res.status}`);
 }
 
 async function readJson(path, what) {
-  const res = await withRequestDeadline(
+  return await withRequestDeadline(
     { headers: { Accept: 'application/json' } },
-    { operation: `smoke-safety ${what}`, safePath: path },
-    (signal) => fetch(`${SERVICES}${path}`, { headers: { Accept: 'application/json' }, signal })
+    { operation: `smoke-safety ${what}`, safePath: path, ...TIMEOUT_OPTION },
+    async (signal) => {
+      const res = await fetch(`${SERVICES}${path}`, { headers: { Accept: 'application/json' }, signal });
+      if (res.status !== 200) throw new Error(`${what} snapshot → HTTP ${res.status}`);
+      return await res.json();
+    }
   );
-  if (res.status !== 200) throw new Error(`${what} snapshot → HTTP ${res.status}`);
-  return await res.json();
 }
 
 async function snapshot() {
   // The seeded customer's accounts, then each account's transactions in ascending id order.
   const accounts = await readJson(`/customers/${SEEDED_CUSTOMER}/accounts`, 'accounts');
+  if (!Array.isArray(accounts) || accounts.length === 0) {
+    throw new Error(`accounts snapshot returned empty or invalid list for customer ${SEEDED_CUSTOMER}`);
+  }
   const transactions = {};
   for (const id of accounts.map((account) => account.id).sort((a, b) => a - b)) {
     transactions[String(id)] = await readJson(`/accounts/${id}/transactions`, `account ${id} transactions`);

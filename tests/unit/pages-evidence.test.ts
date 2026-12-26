@@ -165,6 +165,44 @@ test('local-reference validation detects broken links', (t) => {
   assert.throws(() => assertLocalReferences(fixture.stagingDir), /broken local reference 'styles\.css'/);
 });
 
+test('MUST-FAIL (R-04): local-reference validation rejects javascript: URIs in root index.html and perf/ HTML while tolerating Serenity vendor HTML', (t) => {
+  const fixture = makeFixture(t);
+  writePerfReport(fixture.repositoryRoot, {
+    generatedAt: new Date().toISOString(),
+    sourceRef: SOURCE_REF
+  });
+  preparePagesEvidence(SOURCE_REF, fixture);
+
+  // Serenity vendor HTML may contain javascript: links (third-party template)
+  writeFileSync(
+    join(fixture.stagingDir, 'serenity', 'vendor.html'),
+    '<!doctype html><html><body><a href="javascript:void(0)">toggle</a></body></html>',
+    'utf8'
+  );
+  assert.doesNotThrow(() => assertLocalReferences(fixture.stagingDir));
+
+  // perf/index.html MUST reject javascript: URI
+  writeFileSync(
+    join(fixture.stagingDir, 'perf', 'index.html'),
+    '<!doctype html><html><body><a href="javascript:alert(1)">run</a></body></html>',
+    'utf8'
+  );
+  assert.throws(() => assertLocalReferences(fixture.stagingDir), /perf\/index\.html: forbidden javascript: URI/);
+
+  // Restore perf/index.html and verify root index.html also rejects javascript: URI
+  writeFileSync(
+    join(fixture.stagingDir, 'perf', 'index.html'),
+    '<!doctype html><html><body>clean</body></html>',
+    'utf8'
+  );
+  writeFileSync(
+    join(fixture.stagingDir, 'index.html'),
+    `${readFileSync(join(fixture.stagingDir, 'index.html'), 'utf8')}<a href="javascript:alert(2)">x</a>`,
+    'utf8'
+  );
+  assert.throws(() => assertLocalReferences(fixture.stagingDir), /index\.html: forbidden javascript: URI/);
+});
+
 test('public-artefact safety rejects credentials, headers, tokens and machine paths', (t) => {
   const fixture = makeFixture(t);
   preparePagesEvidence(SOURCE_REF, fixture);

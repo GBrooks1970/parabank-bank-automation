@@ -3,17 +3,19 @@
 Test automation against **ParaBank** — Parasoft's open-source (Apache-2.0) Java/Spring
 banking demo application — run as a local, Docker-backed, resettable system under test.
 
-> **Status: delivery complete (PB-P0…PB-P5) and CODEX review-v1 remediation complete
-> (PB-CODEX-01…10).** The delivered **API lane** contains 14 scenarios covering FR-B1
-> operation-aware live-spec conformance, FR-B2 stateful flow, FR-B3 REST↔SOAP parity,
-> and FR-B4 negative paths asserted as observed. The delivered **Serenity/JS + Playwright
-> + Cucumber UI lane** contains 8 scenarios covering FR-A1 register/login, FR-A2 open
-> account, FR-A3 transfer, FR-A4 bill pay, and deterministic approved/denied FR-A5 loans.
-> The A2–A4 monetary state outcomes are cross-checked through the REST client; A1 and A5
-> use their specified UI oracles. All 22 scenarios run behind `npm run verify`, alongside
-> the store-safe `@smoke` proof (seeded customer 12212's accounts and transactions, compared
-> after each lane with no reset in between) and content-verified Serenity report. **The completed
-> delivery gates, completed remediation evidence, and current outstanding risks live in
+> **Status: delivery complete (`PB-P0…PB-P5`), review remediation complete
+> (`PB-CODEX-01…10`, `TRIAGE-01…16`, `PB-MAINT-01` / `XPS-01` Tranche 3), public evidence
+> live (`PB-EVID-01`), and additional test styles delivered (`PB-STYLE-01…04`).** The delivered
+> **API lane** contains 14 scenarios covering FR-B1 operation-aware live-spec conformance,
+> FR-B2 stateful flow, FR-B3 REST↔SOAP parity, and FR-B4 negative paths asserted as observed.
+> The delivered **Serenity/JS + Playwright + Cucumber UI lane** contains 8 scenarios covering
+> FR-A1 register/login, FR-A2 open account, FR-A3 transfer, FR-A4 bill pay, and deterministic
+> approved/denied FR-A5 loans. The A2–A4 monetary state outcomes are cross-checked through the
+> REST client; A1 and A5 use their specified UI oracles. All 22 scenarios run behind
+> `npm run verify`, alongside the 143-test SUT-independent unit suite, store-safe `@smoke`
+> proof (seeded customer 12212's accounts and transactions, compared after each lane with no
+> reset in between), and content-verified Serenity report. **The completed delivery gates,
+> completed remediation evidence, and current outstanding risks live in
 > [`docs/backlog.md`](docs/backlog.md)** — any agent picking this project up starts there.
 
 ## Development Workflow
@@ -50,8 +52,8 @@ and seed and check readiness with `pwsh ./scripts/gate.ps1`. Run `npm ci`,
 `npx playwright install chromium` and `npm run verify`. Always tear down the stack
 you started with `docker compose down`. Leave shared stacks alone.
 
-Check [CI](.github/workflows/ci.yml) for static checks, both additional test styles
-and the contents of the Serenity report.
+Check [CI](.github/workflows/ci.yml) for static checks, all three additional test styles
+(`test-style-02`, `test-style-03`, `test-style-06`) and the contents of the Serenity report.
 Follow the [public evidence rules](docs/public-evidence.md) to verify Pages on main.
 A skipped local HTML report still needs positive evidence from a run with Java.
 
@@ -73,6 +75,7 @@ action and any decision the owner still needs to make.
 | Pinned commit | `d1bf0068a961e10f0d2d65c84b9a10dc7bd2c8b1` (see `scripts/build-sut.ps1`) |
 | Pinned builder | Maven 3.9.16 / Temurin 17 by reviewed multi-platform digest |
 | Pinned runtime | Tomcat 10.1.57 / Temurin JRE 21 by reviewed multi-platform digest |
+| Pinned k6 runner | Grafana k6 `2.4.0` by reviewed multi-platform OCI index digest |
 | Runtime | Single container: Tomcat 10.1 / JRE 21, embedded HSQLDB (seeded explicitly via `initializeDB` — DR-PB-06) |
 | App URL | http://localhost:8090/parabank/ |
 | Surfaces | Web UI · REST (`/parabank/services/bank/*`, serves its own OpenAPI 3.0.1 spec) · SOAP (`/parabank/services/ParaBank`, `/parabank/services/LoanProcessor`) |
@@ -92,9 +95,11 @@ build the SUT — the WAR is built inside a Maven container.
 pwsh ./scripts/build-sut.ps1        # fetch pinned upstream, build WAR + image (~4 min cold)
 docker compose up -d                # boot (~18 s)
 pwsh ./scripts/gate.ps1             # verify UI/REST + OpenAPI + SOAP + reset
-npm ci                              # test toolchain (Node >= 20)
+npm ci                              # test toolchain (Node ^22.22.2 || ^24.15.0 || >=26; CI on 24)
 npx playwright install chromium     # browser for the UI lane
 npm run verify                      # fast unit lane + both E2E lanes + report checks
+npm run audit:ci                    # fail-closed lockfile dependency audit gate
+npm run perf                        # optional Dockerised k6 performance smoke (local SUT)
 ```
 
 `npm run verify` = typecheck → SUT-independent framework unit tests → tag lint → `@smoke`
@@ -142,16 +147,29 @@ A remote host is never reset and the overdraft test is skipped there. The main C
 
 ## CI
 
-`.github/workflows/ci.yml` runs the same steps as local on every push/PR: build the image
-from the pinned commit, boot it, pass the four-point boot gate (`initializeDB` seed → 204,
-REST login as seeded customer 12212, OpenAPI spec served, WSDL served), then `npm ci` +
-Playwright Chromium + a Temurin JDK and `npm run verify` on Node 24 for the unit and E2E lanes.
-The generated Serenity report is uploaded as the diagnostic `serenity-report` build artifact.
-The same successful job builds and validates a deterministic public-evidence package on pull
-requests. Only a successful `main` push uploads it for deployment; the dependent deploy job
-alone receives `pages: write` and `id-token: write`. External actions are full-SHA pinned; see
-the [GitHub Actions pin policy](docs/github-actions-pin-policy.md) for the reviewed versions,
-permissions and refresh procedure.
+Four least-privilege, full-SHA-pinned GitHub Actions workflows govern this repository
+(see [GitHub Actions pin policy](docs/github-actions-pin-policy.md)):
+
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — runs on every push/PR with
+  branch-conditional concurrency (`cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`)
+  so superseded PR runs cancel immediately while `main` verification and `deploy-pages` never
+  abort mid-deployment. A fast `static` job runs `npm ci`, `lint:tags`, `lint:kanban`, all
+  four TypeScript checks, `test:unit`, `check:style-06`, and fast dependency audit before
+  `sut-boot-gate` builds/boots the pinned ParaBank SUT, runs `gate.ps1`, `npm run verify`,
+  styles `02`/`03`/`06`, and `prepare:pages`/`check:pages`. Only a successful `main` push
+  uploads and deploys the Pages artefact under `pages: write` and `id-token: write`.
+- [`.github/workflows/dependency-audit.yml`](.github/workflows/dependency-audit.yml) — runs
+  weekly (Mondays `06:00 UTC`), on dispatch, and on dependency-touching PRs under
+  `contents: read` (`persist-credentials: false`, `cancel-in-progress: false`), executing the
+  fail-closed `npm run audit:ci` gate and uploading 7-day JSON audit evidence.
+- [`.github/workflows/perf.yml`](.github/workflows/perf.yml) — non-blocking nightly/dispatched
+  k6 performance smoke (`docs/perf-lane-design.md`) consuming the reviewed `K6Runner` pin from
+  `config/container-image-pins.psd1`; `perf-smoke` runs read-only (`contents: read`), and a
+  separate token-gated `publish` job verifies provenance (`--expected-ref "${{ github.sha }}"`)
+  without executing third-party code before refreshing `perf/report/` with `[skip ci]`.
+- [`.github/workflows/pin-drift.yml`](.github/workflows/pin-drift.yml) — weekly/dispatched
+  registry drift detector running `scripts/build-sut.ps1 -ValidateImagePinsOnly` across all
+  three reviewed container image pins (`MavenBuilder`, `ParaBankRuntime`, `K6Runner`).
 
 ## Public test evidence
 
@@ -164,8 +182,8 @@ Docker SUT and its REST/SOAP APIs are **not hosted** on GitHub Pages.
 The same snapshot publishes the implementation Kanban board at
 [`/kanban/`](https://gbrooks1970.github.io/parabank-bank-automation/kanban/). The board,
 [`parabank-bank-automation_implementation-kanban_v1.html`](parabank-bank-automation_implementation-kanban_v1.html),
-is generated from [`docs/backlog.md`](docs/backlog.md) by the shared
-`portfolio-kanban-generator@1.2.0` (`risk-block` dialect). After editing the backlog, run
+is generated from [`docs/backlog.md`](docs/backlog.md) by the pinned dev-dependency
+`portfolio-kanban-generator@1.2.1` (`risk-block` dialect). After editing the backlog, run
 `npm run kanban:sync` and commit the board; the `static` CI job runs `npm run lint:kanban`, which
 fails when the committed board is out of step with the backlog.
 
@@ -191,7 +209,11 @@ ownership and recovery procedure.
 - [`docs/github-actions-pin-policy.md`](docs/github-actions-pin-policy.md) — immutable action
   pins, least-privilege policy, and the reviewed refresh procedure.
 - [`docs/container-image-pin-policy.md`](docs/container-image-pin-policy.md) — immutable
-  builder/runtime digests, drift enforcement, and the reviewed refresh procedure.
+  builder, runtime, and k6 runner digests, drift enforcement, and the reviewed refresh procedure.
+- [`docs/dependency-audit-policy.md`](docs/dependency-audit-policy.md) — fail-closed npm
+  audit thresholds, lockfile override removal triggers, and weekly audit workflow governance.
+- [`docs/perf-lane-design.md`](docs/perf-lane-design.md) — non-blocking k6 performance-smoke
+  lane design, thresholds, diagnostics isolation, and `/perf/` publication rules.
 - [`docs/public-evidence.md`](docs/public-evidence.md) — Pages snapshot semantics, local
   packaging, public-data safety, ownership and recovery.
 - [`docs/backlog.md`](docs/backlog.md) — phased delivery plan, gate status, and open risks

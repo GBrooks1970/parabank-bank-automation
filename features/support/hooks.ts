@@ -1,9 +1,5 @@
 import { After, Before, BeforeAll, setDefaultTimeout } from '@cucumber/cucumber';
 import { seedDatabase } from '../../src/api/reset';
-import { ParaBankRestClient } from '../../src/api/client';
-import { SpecConformance } from '../../src/api/spec-conformance';
-import { Actor } from '../../src/screenplay/core';
-import { CallParaBankRest, CallParaBankSoap } from '../../src/screenplay/abilities';
 import { assertResetAllowed, seedOwnedExternally } from '../../src/quality/seed-ownership';
 import { BASE_URL, PBWorld } from './world';
 
@@ -17,8 +13,6 @@ BeforeAll({ timeout: 150_000 }, async function () {
   } else {
     await seedDatabase(BASE_URL);
   }
-  // FR-B1: the spec is fetched live, once per run.
-  PBWorld.spec = await SpecConformance.fromLiveSpec(BASE_URL);
 });
 
 Before(async function (this: PBWorld, { pickle }) {
@@ -27,10 +21,6 @@ Before(async function (this: PBWorld, { pickle }) {
     assertResetAllowed(pickle.name);
     await seedDatabase(BASE_URL);
   }
-  this.actor = new Actor('Tess').whoCan(
-    new CallParaBankRest(new ParaBankRestClient(BASE_URL)),
-    new CallParaBankSoap(BASE_URL)
-  );
 });
 
 // TRIAGE-11 (DR-PB-06 boot→seed→use, design doc §5.5 symmetric reset bracket, R-07):

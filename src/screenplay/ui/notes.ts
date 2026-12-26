@@ -20,7 +20,6 @@ export interface UINotes {
   uiNewAccountId: number;
   uiNewAccountBalance: number;
   payeeName: string;
-  billAmount: number;
   [key: `baseline:${number}`]: number;
 }
 

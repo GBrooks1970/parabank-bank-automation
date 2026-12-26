@@ -6,7 +6,7 @@
 const api = {
   paths: ['features/api/**/*.feature'],
   requireModule: ['tsx/cjs'],
-  require: ['features/support/**/*.ts', 'features/api/steps/**/*.ts'],
+  require: ['features/support/**/*.ts', 'features/api/support/**/*.ts', 'features/api/steps/**/*.ts'],
   format: ['progress'],
   strict: true
 };

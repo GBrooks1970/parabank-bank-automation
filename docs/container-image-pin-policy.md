@@ -1,23 +1,25 @@
 # Container image pin policy
 
-DR-PB-10 treats the Maven builder and ParaBank runtime base as immutable execution
-inputs. Their single tracked source is `config/container-image-pins.psd1`: every entry
-must contain a readable exact version tag and a reviewed `sha256` multi-platform index
-digest.
+DR-PB-10 treats the Maven builder, ParaBank runtime base, and k6 performance-smoke runner
+as immutable execution inputs. Their single tracked source is
+`config/container-image-pins.psd1`: every entry must contain a readable exact version tag
+and a reviewed `sha256` multi-platform index digest.
 
 ## Current reviewed pins
 
 `config/container-image-pins.psd1` is the single source of truth; this table is a derived
 record of it and **must be updated in the same PR as any refresh**. The Maven builder digest
 was resolved and reviewed on 2026-10-07 (PB-PIN-06); the unchanged ParaBank runtime digest
-was resolved and reviewed on 2026-09-01 (PB-PIN-01):
+was resolved and reviewed on 2026-09-01 (PB-PIN-01); the k6 performance runner was promoted
+into `config/container-image-pins.psd1` and live-verified on 2026-12-26 (PB-MAINT-01 / PB-3(a)):
 
 | Purpose | Exact tag | Multi-platform index digest | Reviewed provenance |
 |---|---|---|---|
 | Maven builder | `maven:3.9.16-eclipse-temurin-17-noble` | `sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584` | Docker Official Maven image; all six Linux platform descriptors retain version `3.9.16-eclipse-temurin-17-noble` and `carlossg/docker-maven` revision `1efa2614402e9645749d6e235c93ada60762b267`, over `eclipse-temurin:17-jdk-noble`. All six platform manifests were rebuilt between 2026-09-25 and 2026-10-01 with new `eclipse-temurin:17-jdk-noble` base digests (previously five on 2026-09-09, with `linux/s390x` unchanged). Temurin base contents and CVEs were not reviewed. |
 | ParaBank runtime | `tomcat:10.1.57-jre21-temurin-noble` | `sha256:0d187897e49c9ef3f642f52d19db7f4eab20657f4ab086e680481e10eb69d3fa` | Docker Official Tomcat image; matches the `FROM` tag in `parasoft/parabank@d1bf006` and reports `docker-library/tomcat` revision `1609469c3fc33e26ee9b86820047588fb687220c`, over `eclipse-temurin:21-jre-noble`. |
+| k6 performance runner (`K6Runner`) | `grafana/k6:2.4.0` | `sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276` | Official Grafana k6 multi-platform OCI image index (`application/vnd.oci.image.index.v1+json`), live-verified 2026-12-26 and aligned with `@types/k6@^2.0.1` in `package.json`. Consumed from `config/container-image-pins.psd1` by `scripts/run-perf.mjs` and `.github/workflows/perf.yml`, and drift-checked by `scripts/build-sut.ps1 -ValidateImagePinsOnly` and `.github/workflows/pin-drift.yml`. |
 
-**Refresh history.** The pins were first reviewed on 2026-08-01 under PB-CODEX-06
+**Refresh history.** The builder and runtime pins were first reviewed on 2026-08-01 under PB-CODEX-06
 (`sha256:1ed5d1f5…`, `sha256:f6e69a64…`), refreshed once thereafter, and refreshed again on
 2026-09-01 under PB-PIN-01 after upstream republished both exact tags with rebuilt
 `eclipse-temurin`/noble bases. The intervening refresh updated the pin file without updating
@@ -26,7 +28,10 @@ only the Maven builder after its scheduled drift signal on 2026-09-14; the exact
 source revision, image version and Java version remain unchanged. PB-PIN-06 refreshes only the
 Maven builder again on 2026-10-07 (issue #47) after all six platform manifests were rebuilt over
 newer `eclipse-temurin:17-jdk-noble` bases; the tag, source revision, image version and Java
-version again remain unchanged.
+version again remain unchanged. PB-MAINT-01 (2026-12-26, Decision `PB-3(a)`) promoted `K6Runner`
+(`grafana/k6:2.4.0`, replacing the untagged `grafana/k6@sha256:e7eeddf…` constant previously
+duplicated in `perf.yml` and `scripts/run-perf.mjs`) into `config/container-image-pins.psd1` so
+`pin-drift.yml` monitors all three images uniformly.
 
 The local output image `parabank:d1bf006` is not an external input; it names the product
 of the reviewed source, builder, and runtime pins for local Compose lifecycle commands.
@@ -95,6 +100,7 @@ Container refreshes are deliberate reviewed changes:
    ```powershell
    docker buildx imagetools inspect maven:3.9.16-eclipse-temurin-17-noble
    docker buildx imagetools inspect tomcat:10.1.57-jre21-temurin-noble
+   docker buildx imagetools inspect grafana/k6:2.4.0
    ```
 
    Record the top-level `Digest`, not a host-specific child manifest.

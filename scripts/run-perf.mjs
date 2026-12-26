@@ -5,15 +5,47 @@
 // SUT is up on http://localhost:8090 (scripts/build-sut.ps1 + compose + gate.ps1).
 // Writes isolated diagnostics to perf/run-output/, and promotes verified snapshots to perf/report/.
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { assertLocalSut } from '../src/quality/target-guard.ts';
 import { initPerfRunOutput, recordPerfFailure, promotePerfSnapshot } from '../src/quality/perf-run-lifecycle.ts';
 
-// Pin k6 by digest via K6_IMAGE when available; default to the pinned digest (D-T16-1).
-export const DEFAULT_K6_IMAGE = 'grafana/k6@sha256:e7eeddf1ce2361df6920d925297f487c0ba549c44be242c6a9c22f28d9b08efa';
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+export const IMAGE_PINS_PATH = resolve(SCRIPT_DIR, '..', 'config', 'container-image-pins.psd1');
+
+/**
+ * Reads the reviewed K6Runner Tag and Digest from config/container-image-pins.psd1 (PB-3(a)),
+ * returning an immutable `<Tag>@<Digest>` reference so run-perf.mjs, perf.yml and pin-drift.yml
+ * share one single source of truth.
+ */
+export function readK6ImagePin(pinsPath = IMAGE_PINS_PATH) {
+  if (!existsSync(pinsPath)) {
+    throw new Error(`Container image pin file not found: ${pinsPath}`);
+  }
+  const text = readFileSync(pinsPath, 'utf8');
+  const blockMatch = /K6Runner\s*=\s*@\{([\s\S]*?)\}/m.exec(text);
+  if (!blockMatch) {
+    throw new Error(`Container image pin 'K6Runner' is missing from ${pinsPath}`);
+  }
+  const block = blockMatch[1];
+  const tagMatch = /Tag\s*=\s*['"]([^'"]+)['"]/.exec(block);
+  const digestMatch = /Digest\s*=\s*['"]([^'"]+)['"]/.exec(block);
+  const tag = tagMatch?.[1]?.trim() ?? '';
+  const digest = digestMatch?.[1]?.trim() ?? '';
+
+  if (!tag || tag.includes('@')) {
+    throw new Error(`Container image pin 'K6Runner' has an absent or invalid readable Tag in ${pinsPath}`);
+  }
+  if (!/^sha256:[0-9a-f]{64}$/.test(digest)) {
+    throw new Error(`Container image pin 'K6Runner' has an absent or invalid sha256 Digest in ${pinsPath}`);
+  }
+  return `${tag}@${digest}`;
+}
+
+// Default to the reviewed K6Runner pin in config/container-image-pins.psd1 (PB-3(a) / D-T16-1).
+export const DEFAULT_K6_IMAGE = readK6ImagePin();
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 

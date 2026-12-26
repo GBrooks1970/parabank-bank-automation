@@ -56,6 +56,8 @@ export const TransferPage = {
   toSelect: PageElement.located(By.css('#transferForm #toAccountId')).describedAs('to account select'),
   fromOption: (accountId: number) =>
     PageElement.located(By.css(`#transferForm #fromAccountId option[value="${accountId}"]`)).describedAs(`from option ${accountId}`),
+  toOption: (accountId: number) =>
+    PageElement.located(By.css(`#transferForm #toAccountId option[value="${accountId}"]`)).describedAs(`to option ${accountId}`),
   transferButton: PageElement.located(By.css('#rightPanel input.button')).describedAs('Transfer button'),
   result: PageElement.located(By.id('showResult')).describedAs('transfer result'),
   amountResult: PageElement.located(By.id('amountResult')).describedAs('transferred amount')

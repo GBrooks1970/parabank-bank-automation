@@ -339,9 +339,19 @@ export function assertLocalReferences(siteRootValue: string): void {
       }
     }
 
+    const relativeFile = relative(siteRoot, file).replaceAll(sep, '/');
+    const isSerenityVendor = relativeFile.startsWith('serenity/');
+
     for (const rawReference of references) {
       const reference = rawReference.trim().replaceAll('&amp;', '&');
-      if (!reference || /^(?:#|data:|javascript:|mailto:|tel:|about:|https?:\/\/)/i.test(reference)) continue;
+      if (!reference) continue;
+      if (/^javascript:/i.test(reference)) {
+        if (!isSerenityVendor) {
+          failures.push(`${relativeFile}: forbidden javascript: URI '${rawReference}'`);
+        }
+        continue;
+      }
+      if (/^(?:#|data:|mailto:|tel:|about:|https?:\/\/)/i.test(reference)) continue;
       const pathPart = reference.split(/[?#]/, 1)[0];
       if (!pathPart) continue;
       if (pathPart.startsWith('/') || isAbsolute(pathPart)) {

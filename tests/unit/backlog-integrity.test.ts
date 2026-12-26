@@ -116,3 +116,15 @@ test('live check: docs/backlog.md has no merged PRs marked as pending against Gi
 
   assert.doesNotThrow(() => assertNoMergedPrsPending(backlogContent, mergedPrs));
 });
+
+test('MUST-FAIL (Next Step 7): parseCurrentVersionEntry throws on empty string or backlog missing a version header', () => {
+  assert.throws(() => parseCurrentVersionEntry(''), /Could not find current version header/);
+  assert.throws(
+    () => parseCurrentVersionEntry('# parabank-bank-automation — Backlog\n\nNo version header present here.\n'),
+    /Could not find current version header/
+  );
+  assert.throws(
+    () => validateBacklogPending('# Backlog without version\n', new Set([1])),
+    /Could not find current version header/
+  );
+});
