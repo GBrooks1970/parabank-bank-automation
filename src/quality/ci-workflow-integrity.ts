@@ -23,7 +23,6 @@ export interface CiWorkflowAuditResult {
 }
 
 const SHA_40_REGEX = /^[0-9a-f]{40}$/i;
-const USES_REGEX = /^\s*-\s+(?:name:\s*.*?\n\s+)?uses:\s*([^@\s]+)@([^\s#]+)(?:\s*#\s*([^\s\r\n]+))?/gm;
 
 /**
  * Extracts and audits all action pins (`uses: owner/repo@ref # comment`) from workflow YAML content.
@@ -113,31 +112,132 @@ export function auditAllWorkflowPins(workflowsDir: string): ActionPinAuditResult
 }
 
 /**
- * Validates the structure and gates of `.github/workflows/ci.yml`.
+ * Splits the `jobs:` section of a workflow YAML into a map of `jobName -> jobBody`,
+ * completely independent of job declaration order (R-09).
+ */
+export function extractJobBlocks(yamlContent: string): Map<string, string> {
+  const jobs = new Map<string, string>();
+  const lines = yamlContent.split(/\r?\n/);
+
+  let inJobs = false;
+  let currentJob: string | null = null;
+  let buffer: string[] = [];
+
+  const flush = () => {
+    if (currentJob !== null) {
+      jobs.set(currentJob, buffer.join('\n'));
+    }
+  };
+
+  for (const line of lines) {
+    if (!inJobs) {
+      if (/^jobs:\s*$/.test(line)) {
+        inJobs = true;
+      }
+      continue;
+    }
+
+    // Stop if another top-level YAML key starts after jobs:
+    if (/^[A-Za-z0-9_-]+:\s*/.test(line)) {
+      flush();
+      currentJob = null;
+      break;
+    }
+
+    const jobHeader = /^ {2}([a-z0-9_-]+):\s*(?:#.*)?$/i.exec(line);
+    if (jobHeader) {
+      flush();
+      currentJob = jobHeader[1];
+      buffer = [];
+    } else if (currentJob !== null) {
+      buffer.push(line);
+    }
+  }
+  flush();
+
+  return jobs;
+}
+
+/**
+ * Extracts the top-level `concurrency:` block (column 0) before `jobs:`.
+ */
+function extractTopLevelConcurrencyBlock(yamlContent: string): string | null {
+  const lines = yamlContent.split(/\r?\n/);
+  const block: string[] = [];
+  let inBlock = false;
+
+  for (const line of lines) {
+    if (!inBlock) {
+      if (/^concurrency:\s*(?:#.*)?$/.test(line)) {
+        inBlock = true;
+        block.push(line);
+      }
+      continue;
+    }
+    if (/^\S/.test(line) && !line.startsWith('#')) {
+      break;
+    }
+    block.push(line);
+  }
+
+  return block.length > 0 ? block.join('\n') : null;
+}
+
+/**
+ * Verifies that every `actions/checkout` step inside a read-only job sets `persist-credentials: false`.
+ */
+function hasCheckoutWithoutPersistCredentialsFalse(jobBody: string): boolean {
+  const lines = jobBody.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    if (/uses:\s*actions\/checkout@/.test(lines[i])) {
+      let foundPersistFalse = false;
+      for (let j = i + 1; j < lines.length; j++) {
+        const next = lines[j];
+        if (/^\s*-\s+(?:name|uses|run|id|if):/.test(next)) break;
+        if (/^\s*persist-credentials:\s*false\b/.test(next)) {
+          foundPersistFalse = true;
+          break;
+        }
+      }
+      if (!foundPersistFalse) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Validates the structure and gates of `.github/workflows/ci.yml` (R-01, R-09).
  */
 export function verifyCiWorkflow(ciContent: string): CiWorkflowAuditResult {
   const errors: string[] = [];
 
-  // 1. Concurrency configuration
-  const hasConcurrencyBlock = /concurrency:\s*\r?\n\s+group:\s*\$\{\{\s*github\.workflow\s*\}\}-\$\{\{\s*github\.ref\s*\}\}/.test(ciContent);
-  const hasCancelInProgress = /cancel-in-progress:\s*true/.test(ciContent);
-
-  if (!hasConcurrencyBlock) {
+  // 1. Top-level concurrency configuration: branch-conditional cancellation so PR runs cancel
+  // immediately while main verification and deploy-pages never abort mid-deployment (R-01).
+  const topConcurrency = extractTopLevelConcurrencyBlock(ciContent);
+  if (!topConcurrency || !/group:\s*\$\{\{\s*github\.workflow\s*\}\}-\$\{\{\s*github\.ref\s*\}\}/.test(topConcurrency)) {
     errors.push("ci.yml missing top-level concurrency group '${{ github.workflow }}-${{ github.ref }}'");
   }
-  if (!hasCancelInProgress) {
-    errors.push("ci.yml missing top-level 'cancel-in-progress: true'");
+  if (!topConcurrency || !/cancel-in-progress:\s*\$\{\{\s*github\.ref\s*!=\s*'refs\/heads\/main'\s*\}\}/.test(topConcurrency)) {
+    errors.push("ci.yml top-level concurrency must set \"cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}\"");
+  }
+
+  const jobs = extractJobBlocks(ciContent);
+
+  // Every job must declare an explicit timeout-minutes bound.
+  for (const [jobName, jobBody] of jobs.entries()) {
+    if (!/^\s+timeout-minutes:\s*\d+/m.test(jobBody)) {
+      errors.push(`ci.yml job '${jobName}' missing 'timeout-minutes'`);
+    }
   }
 
   // 2. static job existence and composition
-  const hasStaticJob = /^\s{2}static:\s*$/m.test(ciContent);
-  if (!hasStaticJob) {
+  const staticJobText = jobs.get('static');
+  if (staticJobText === undefined) {
     errors.push("ci.yml missing 'static' job");
   } else {
-    // Check required commands in static job
-    const staticJobMatch = /^\s{2}static:\s*([\s\S]*?)^\s{2}[a-z0-9_-]+:\s*$/m.exec(ciContent);
-    const staticJobText = staticJobMatch ? staticJobMatch[1] : '';
-
+    if (hasCheckoutWithoutPersistCredentialsFalse(staticJobText)) {
+      errors.push("static job checkout missing 'persist-credentials: false'");
+    }
     if (!staticJobText.includes('npm ci')) {
       errors.push("static job missing 'npm ci'");
     }
@@ -162,6 +262,9 @@ export function verifyCiWorkflow(ciContent: string): CiWorkflowAuditResult {
     if (!staticJobText.includes('npm run test:unit')) {
       errors.push("static job missing 'npm run test:unit'");
     }
+    if (!staticJobText.includes('npm run check:style-06')) {
+      errors.push("static job missing 'npm run check:style-06'");
+    }
 
     // Dependency audit non-blocking check
     const hasAuditCommand = /npm audit --audit-level=high --omit=optional/.test(staticJobText);
@@ -175,25 +278,29 @@ export function verifyCiWorkflow(ciContent: string): CiWorkflowAuditResult {
     }
   }
 
-  // 3. sut-boot-gate needs static
-  const sutJobMatch = /^\s{2}sut-boot-gate:\s*([\s\S]*?)^\s{2}[a-z0-9_-]+:\s*$/m.exec(ciContent);
-  if (!sutJobMatch) {
+  // 3. sut-boot-gate needs static and read-only checkout
+  const sutJobText = jobs.get('sut-boot-gate');
+  if (sutJobText === undefined) {
     errors.push("ci.yml missing 'sut-boot-gate' job");
   } else {
-    const sutJobText = sutJobMatch[1];
     if (!/needs:\s*static\b/.test(sutJobText)) {
       errors.push("sut-boot-gate job missing 'needs: static' dependency gate");
     }
+    if (hasCheckoutWithoutPersistCredentialsFalse(sutJobText)) {
+      errors.push("sut-boot-gate job checkout missing 'persist-credentials: false'");
+    }
   }
 
-  // 4. deploy-pages needs sut-boot-gate
-  const pagesJobMatch = /^\s{2}deploy-pages:\s*([\s\S]*)$/m.exec(ciContent);
-  if (!pagesJobMatch) {
+  // 4. deploy-pages needs sut-boot-gate and keeps cancel-in-progress: false
+  const pagesJobText = jobs.get('deploy-pages');
+  if (pagesJobText === undefined) {
     errors.push("ci.yml missing 'deploy-pages' job");
   } else {
-    const pagesJobText = pagesJobMatch[1];
     if (!/needs:\s*sut-boot-gate\b/.test(pagesJobText)) {
       errors.push("deploy-pages job missing 'needs: sut-boot-gate' dependency gate");
+    }
+    if (!/concurrency:[\s\S]*?cancel-in-progress:\s*false\b/.test(pagesJobText)) {
+      errors.push("deploy-pages job missing 'cancel-in-progress: false'");
     }
   }
 
@@ -201,6 +308,52 @@ export function verifyCiWorkflow(ciContent: string): CiWorkflowAuditResult {
     valid: errors.length === 0,
     errors
   };
+}
+
+/**
+ * Validates `.github/workflows/dependency-audit.yml` (XPS-01 D6).
+ */
+export function verifyDependencyAuditWorkflow(content: string): CiWorkflowAuditResult {
+  const errors: string[] = [];
+
+  if (!/schedule:[\s\S]*?cron:\s*['"]0 6 \* \* 1['"]/.test(content)) {
+    errors.push("dependency-audit.yml missing weekly Monday 06:00 UTC schedule");
+  }
+  if (!/^\s+workflow_dispatch:/m.test(content)) {
+    errors.push("dependency-audit.yml missing workflow_dispatch trigger");
+  }
+  if (!/^\s+pull_request:/m.test(content)) {
+    errors.push("dependency-audit.yml missing pull_request trigger");
+  }
+
+  const topConcurrency = extractTopLevelConcurrencyBlock(content);
+  if (!topConcurrency || !/cancel-in-progress:\s*false\b/.test(topConcurrency)) {
+    errors.push("dependency-audit.yml missing top-level 'cancel-in-progress: false'");
+  }
+  if (!/^permissions:\s*\r?\n\s+contents:\s*read\b/m.test(content)) {
+    errors.push("dependency-audit.yml missing least-privilege 'permissions: contents: read'");
+  }
+
+  const jobs = extractJobBlocks(content);
+  const auditJob = jobs.get('audit');
+  if (auditJob === undefined) {
+    errors.push("dependency-audit.yml missing 'audit' job");
+  } else {
+    if (!/^\s+timeout-minutes:\s*\d+/m.test(auditJob)) {
+      errors.push("dependency-audit.yml audit job missing 'timeout-minutes'");
+    }
+    if (hasCheckoutWithoutPersistCredentialsFalse(auditJob)) {
+      errors.push("dependency-audit.yml checkout missing 'persist-credentials: false'");
+    }
+    if (!auditJob.includes('npm run audit:ci')) {
+      errors.push("dependency-audit.yml audit job missing 'npm run audit:ci'");
+    }
+    if (!/retention-days:\s*7\b/.test(auditJob) || !/if-no-files-found:\s*error\b/.test(auditJob)) {
+      errors.push("dependency-audit.yml missing 7-day artefact upload with 'if-no-files-found: error'");
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
 }
 
 /**

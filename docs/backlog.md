@@ -13,10 +13,11 @@
 
 # parabank-bank-automation — Backlog
 
-**Version:** 58 — **PB-STYLE-04 COMPLETE (2026-12-26): capability-matrix box ticked.** Records only; no code, pin or workflow changed. Portfolio plan `PED-POSTMAN-01` added the row "Postman collections + Newman CLI" to `portfolio-docs/PORTFOLIO_CAPABILITY_MATRIX.md` (v25, §4), together with the playbook [*API Testing Using Postman and Newman*](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/portfolio-pedagogical-reports/postman-newman-api-testing-playbook.md), whose measured figures come from `test-style-06` at `98d57ad`. The owner merged portfolio [PR #454](https://github.com/GBrooks1970/test-automation-portfolio/pull/454) as `f06aa50` on 2026-12-26. The v57 entry below is kept as dated history; its "only the portfolio capability-matrix row remains" is closed by this entry.
+**Version:** 59 — **PB-MAINT-01 IMPLEMENTED (2026-12-26): XPS-01 Tranche 3 remediation, toolchain alignment, fail-closed gates, weekly audit, oracle hardening and P-15 negative controls.** Under owner-approved [plan v1](implementation-plans/2026-12-23_pb-maint-01-xps-01-tranche-3-remediation.md) (`PB-1(a)`..`PB-6(a)`, approved 2026-12-23 by Gary Brooks) and portfolio umbrella `XPS-01` (D1, D2, D4, D6): (1) upgraded `@cucumber/cucumber` `13.3.0`, all nine `@serenity-js/*` `3.50.0`, `playwright`/`@playwright/test` `~1.66.1`, `engines.node` `^22.22.2 || ^24.15.0 || >=26`, retired `"axios": "1.20.0"`, added parent-scoped `"@cucumber/cucumber@13.3.0": { "semver": "7.8.6" }`, pinned zero-dep `portfolio-kanban-generator@1.2.1` in `devDependencies` (retiring `npx --yes`), resolving **PBR-09** (`npm audit` 14 → **0** prod / **0** full); (2) added `docs/dependency-audit-policy.md`, fail-closed `scripts/check-dependency-audit.mjs` (`npm run audit:ci`), and weekly `.github/workflows/dependency-audit.yml` (D6); (3) fixed `ci.yml` branch-conditional concurrency (`R-01`), added `persist-credentials: false` on read-only checkouts, refreshed all 8 Action pins to live-verified 2026-12-26 Node 24 SHAs (`PB-5(a)`), and promoted `K6Runner` (`grafana/k6:2.4.0@sha256:d41bb79c…`) into `config/container-image-pins.psd1` / `run-perf.mjs` / `build-sut.ps1` / `pin-drift.yml` (`PB-3(a)`); (4) hardened `check-tags.ts`, `parabank-load.ts`, `promote-perf-snapshot.mjs` (`--expected-ref`, hex SHA, ISO instant, `failure-metadata.json`, `run-metadata.json`), `pages-evidence.ts` (`javascript:` URI ban outside `serenity/`), `smoke-safety.mjs` (NFR-6 body deadline + non-empty accounts), and `build-sut.ps1` (`ConvertFrom-Json` `try/catch`), delivering **Potential Next Steps 6 and 7** (`PB-2(a)`); (5) hardened `test-style-03` overdraft oracle (`TheBalanceOf < 0`), eliminated `/login/<user>/<pass>` credential leaks from Serenity artefacts with automated leak detection in `check-style-03-report.ts`, cached ledger entry & AJV validators, split API-only hooks into `features/api/support/api.hooks.ts`, added loopback-only `global-teardown.ts` to styles 02/03, and reconciled all docs and Kanban board. Unit tests 120 → **143/143**. Awaiting PR CI and owner merge.
+v58 — **PB-STYLE-04 COMPLETE (2026-12-26): capability-matrix box ticked.** Records only; no code, pin or workflow changed. Portfolio plan `PED-POSTMAN-01` added the row "Postman collections + Newman CLI" to `portfolio-docs/PORTFOLIO_CAPABILITY_MATRIX.md` (v25, §4), together with the playbook [*API Testing Using Postman and Newman*](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/portfolio-pedagogical-reports/postman-newman-api-testing-playbook.md), whose measured figures come from `test-style-06` at `98d57ad`. The owner merged portfolio [PR #454](https://github.com/GBrooks1970/test-automation-portfolio/pull/454) as `f06aa50` on 2026-12-26. The v57 entry below is kept as dated history; its "only the portfolio capability-matrix row remains" is closed by this entry.
 v57 — **PB-STYLE-04 DELIVERED (2026-12-26): `test-style-06/` merged; only the portfolio capability-matrix row remains.** PR CI [run 51921685147](https://github.com/GBrooks1970/parabank-bank-automation/actions/runs/51921685147) passed on final head `bbe1dd7` (`static` in 16 s, `sut-boot-gate` in 2 min 47 s), which proves the Linux `--network host` path: "PASS - 11 of 11 test requests, 0 failures". The owner merged [#98](https://github.com/GBrooks1970/parabank-bank-automation/pull/98) as `9e04a37` on 2026-12-26, and post-merge `main` CI [run 51930008393](https://github.com/GBrooks1970/parabank-bank-automation/actions/runs/51930008393) passed every job, including Pages. The plan v2 Outcome, the index row, the implementation log [`implementation-logs/2026-12-26_pb-style-04-test-style-06.md`](implementation-logs/2026-12-26_pb-style-04-test-style-06.md) and the walkthrough [`walkthroughs/2026-12-26_pb-style-04-test-style-06.md`](walkthroughs/2026-12-26_pb-style-04-test-style-06.md) record it. The capability-matrix row lands with portfolio plan `PED-POSTMAN-01`. The v56 entry below is kept as dated history; its "not yet open" PR is closed by this entry.
 v56 — **PB-STYLE-04 in progress (2026-12-26): `test-style-06/`, the brief's 11 API tests as a Postman collection run by Newman in Docker.** Under the owner-approved [plan v2](implementation-plans/2026-12-25_pb-style-04-postman-newman-test-style-06_v2.md) (D1–D8 (a), 2026-12-25), which superseded v1 after v1's Step 0 found Newman's npm audit at 1 critical and 12 high with no fix. Newman runs from `postman/newman:6.1.3-alpine` pinned by digest, so `package.json` gains two scripts and no dependency, and `package-lock.json` is unchanged. DR-PB-12 is amended (non-TypeScript styles carry `check:style-NN`), design document v1.13 extends §5.11, and the pin policy lists the image. The PR is not yet open.
-v55 — **Implementation Kanban board added (2026-12-20), portfolio P-13 stage 2.** Under the owner-approved portfolio [P-13 completion plan v1](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/docs/implementation-plans/2026-12-20_p-13-kanban-rollout-completion.md) (decision D1): the board `parabank-bank-automation_implementation-kanban_v1.html` is generated from this backlog by `portfolio-kanban-generator@1.2.0` (`risk-block`, 12 tickets: 8 Done / 4 Parked), drift-gated by `npm run lint:kanban` in the `static` CI job, and published at `/kanban/` inside the existing Pages snapshot, where `check:pages` requires it. No phase or risk changes; nothing requires action and the project stays resting.
+v55 — **Implementation Kanban board added (2026-12-20), portfolio P-13 stage 2.** Under the owner-approved portfolio [P-13 completion plan v1](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/docs/implementation-plans/2026-12-20_p-13-kanban-rollout-completion.md) (decision D1): the board `parabank-bank-automation_implementation-kanban_v1.html` is generated from this backlog by `portfolio-kanban-generator@1.2.1` (initial PR #96 at `1.2.0`, bumped to `1.2.1` in PR #97, pinned in `devDependencies` under `PB-MAINT-01` `PB-4(a)`), drift-gated by `npm run lint:kanban` in the `static` CI job, and published at `/kanban/` inside the existing Pages snapshot, where `check:pages` requires it. No phase or risk changes; nothing requires action and the project stays resting.
 v54 — **PBR-10 delivery recorded (2026-12-15).** Plan PR [#93](https://github.com/GBrooks1970/parabank-bank-automation/pull/93) merged as `9cdc374` and implementation PR [#94](https://github.com/GBrooks1970/parabank-bank-automation/pull/94) as `8cdd37e`; main CI [run 49561419419](https://github.com/GBrooks1970/parabank-bank-automation/actions/runs/49561419419) passed every job, including the Pages deploy. The plan is v2, implemented. Nothing requires action; the project returns to resting.
 v53 — **Risk PBR-10 recorded and resolved (2026-12-15): the tag lint fails when a lane has no feature files.** Potential Next Step 5 is promoted to Risk PBR-10 (LOW, 4) under the owner-approved [plan v1](implementation-plans/2026-12-15_pb-ns5-tag-lint-missing-lane.md) and delivered in the implementation PR stacked on plan PR [#93](https://github.com/GBrooks1970/parabank-bank-automation/pull/93). `evaluateTagPolicy` no longer skips a `features/ui` lane with no documents; every expected lane with no feature files now fails once with a missing-lane message. Unit tests 113 → 116. The project stays resting; the owner's approval records the exception.
 v52 — **Two candidates added (2026-12-13), not scheduled.** Potential Next Steps 6 and 7 group this project's remaining verdict scripts that lack bad-input tests, from P-15 batch 2. Nothing requires action and no phase or risk changes.
@@ -119,25 +120,24 @@ Previous:
 LAND-09A cross-repo slice. **PBR-03 RESOLVED** (PR #28 merged `5bd3674`; `npm audit` 1 HIGH → 0);
 PBR-01, PBR-04, PBR-05, and PBR-09 remain recorded maintenance triggers (trigger-gated on a future
 upstream/library bump). Current delivery loop tracked in root worklist.
-**Last Updated:** 2026-12-13
+**Last Updated:** 2026-12-26
 **Based on:** portfolio `portfolio-docs/PORTFOLIO_PARABANK_SCOPING_PLAN_2026-07-22.md` (§5
 phases, owner-approved) and `portfolio-docs/PORTFOLIO_PARABANK_DOCKER_PROBE_2026-07-22.md`
-(findings F-01…F-07, cited throughout as "probe F-0x"), plus merged review
+(findings F-01…F-07, cited throughout as "probe F-0x"), plus merged reviews
 `.review/CODE_REVIEW_CODEX_v1_20260724T0020Z/` (baseline `dc3a209`, PR #12 merged as
-`b14e302`).
+`b14e302`) and `.review/CODE_REVIEW_Antigravity_Gemini_4_v1_20261213T2043Z/`.
 
 This backlog tracks the delivered ParaBank test-automation project as **six sequential
 phases (PB-P0…PB-P5), each gated by acceptance criteria**, followed by the completed
-post-closure review-remediation cycle (PB-CODEX-01…10) and the approved public-evidence
-cycle (PB-EVID-01). The completed phases and remediation remain historical evidence and
-are not reopened, and the public-evidence cycle (PB-EVID-01) is likewise complete. The
-active cycle is **PB-PIN** (container-pin maintenance). PB-PIN-05 refreshed the Maven builder
-digest and is complete (v34: PR #46, post-merge CI, `pin-drift` and `perf` proof, issue #45
-closed); the later re-drift in issue #47 was handled separately as PB-PIN-06. Current
-maintenance is otherwise governed by the Outstanding Risks section: PBR-02, PBR-03 and PBR-06 are resolved,
-while PBR-01, PBR-04, and PBR-05 remain open on their recorded triggers, none of which has
-fired — each needs an upstream SUT pin bump (DR-PB-02), and the PB-PIN cycle deliberately did
-not make one. Risks use the portfolio's standard scoring.
+post-closure cycles: CODEX review remediation (`PB-CODEX-01…10`), public evidence
+(`PB-EVID-01`), container-pin maintenance (`PB-PIN-01…06`), side-by-side test styles
+(`PB-STYLE-01…04`), Claude v1 triage (`TRIAGE-01…16`), implementation Kanban rollout (`P-13`),
+missing-lane tag lint (`PBR-10`), and Tranche 3 remediation (`PB-MAINT-01`, `XPS-01`).
+The completed phases and cycles remain historical evidence and are not reopened.
+Ongoing maintenance is governed by the Outstanding Risks section: `PBR-02`, `PBR-03`,
+`PBR-06`, `PBR-07`, `PBR-08`, `PBR-09`, and `PBR-10` are all resolved, while `PBR-01`,
+`PBR-04`, and `PBR-05` remain recorded on their upstream SUT pin-bump trigger (`DR-PB-02`).
+Risks use the portfolio's standard scoring.
 
 **Priority Scoring System** (used for risks and review-remediation ordering; delivered
 phases were sequenced, not scored):
@@ -825,6 +825,23 @@ It runs against the pinned SUT. The owner approved D1–D5 as recommended on 202
 - [x] Post-merge `main` CI green: [run 51930008393](https://github.com/GBrooks1970/parabank-bank-automation/actions/runs/51930008393) on `9e04a37`
 - [x] Portfolio capability-matrix row: "Postman collections + Newman CLI" in `portfolio-docs/PORTFOLIO_CAPABILITY_MATRIX.md` v25 §4, merged with [PR #454](https://github.com/GBrooks1970/test-automation-portfolio/pull/454) as `f06aa50` on 2026-12-26
 
+### PB-MAINT-01 — XPS-01 Tranche 3 remediation, toolchain alignment, fail-closed gates and oracle hardening — IMPLEMENTED 2026-12-26
+
+**What it is:** one consolidated Tranche 3 maintenance pull request under portfolio umbrella
+plan `XPS-01` (Decisions D1, D2, D4, D6) and owner-approved child [plan v1](implementation-plans/2026-12-23_pb-maint-01-xps-01-tranche-3-remediation.md)
+(`PB-1(a)`..`PB-6(a)`, approved 2026-12-23 by Gary Brooks), remediating all verified
+residual findings from `Antigravity_Gemini_4_v1` (`R-01`..`R-09`), resolving `PBR-09`
+(`14` live advisories → `0/0`), introducing the weekly scheduled dependency-audit workflow,
+promoting `K6Runner` into `config/container-image-pins.psd1`, refreshing all 8 Action SHAs,
+and delivering Potential Next Steps 6 and 7 (`P-15` batch 2).
+
+- [x] Workstream A (deps & audit): `@cucumber/cucumber@13.3.0`, 9× `@serenity-js/*@3.50.0`, `playwright`/`@playwright/test ~1.66.1`, `engines.node ^22.22.2 || ^24.15.0 || >=26`, retired `axios` override, added parent-scoped `"@cucumber/cucumber@13.3.0": { "semver": "7.8.6" }`, pinned `portfolio-kanban-generator@1.2.1` in `devDependencies` (`PB-4(a)`), added `docs/dependency-audit-policy.md`, fail-closed `scripts/check-dependency-audit.mjs` (`npm run audit:ci`) and `tests/unit/dependency-audit.test.ts` (`npm audit` prod `0` / full `0`)
+- [x] Workstream B (verdict scripts & P-15 batch 2): hardened `check-tags.ts`, `parabank-load.ts` (`summary-helpers.ts`), `promote-perf-snapshot.mjs`, `pages-evidence.ts`, `smoke-safety.mjs` and `build-sut.ps1`; delivered Potential Next Steps 6 & 7 (`tests/unit/verdict-scripts-negative.test.ts` plus real `pwsh` and boundary negative controls)
+- [x] Workstream C (oracles, masking & Screenplay hygiene): fixed `test-style-03` overdraft oracle (`TheBalanceOf < 0`), replaced `Send.a(GetRequest)` login with `CallAnApi.request` + automated `/login/<user>/<pass>` leak check in `check-style-03-report.ts`, cached ledger entry & AJV validators, split API-only hooks into `features/api/support/api.hooks.ts`, added loopback-only `global-teardown.ts` to styles 02/03, aligned `http:`/`https:` scheme checks, and cleaned up UI Screenplay notes/waits/`d` formatting
+- [x] Workstream A (CI & pins): added weekly `.github/workflows/dependency-audit.yml` (D6), fixed `ci.yml` branch-conditional concurrency (`R-01`) + `persist-credentials: false`, wired `--expected-ref` in `perf.yml`, refreshed all 8 Action SHAs to live-verified 2026-12-26 Node 24 commits (`PB-5(a)`), promoted `K6Runner` (`grafana/k6:2.4.0`) into `config/container-image-pins.psd1` / `run-perf.mjs` / `build-sut.ps1` / `pin-drift.yml` (`PB-3(a)`), and hardened `ci-workflow-integrity.ts`
+- [x] Workstream D (docs & records): reconciled `docs/backlog.md` (v59), regenerated Kanban board (`npm run kanban:sync` / `lint:kanban`), reconciled `README.md`, `docs/design-document.md` (v1.14), `docs/qa-strategy.md`, `docs/decision-register.md`, `docs/github-actions-pin-policy.md`, `docs/container-image-pin-policy.md`, `docs/public-evidence.md`, and recorded implementation log and walkthrough
+- [ ] Hosted PR CI (`ci.yml` incl. Dockerised ParaBank E2E + `dependency-audit.yml`), explicit owner merge, and post-merge exact-`main` / live Pages verification
+
 ## Outstanding Risks
 
 Defects/risks discovered during any phase are added here using the template's risk block
@@ -891,28 +908,25 @@ it; drop the allowance and resolve this risk if so.
 **Success Criteria:**
 - [ ] On any future upstream bump, the allowance is re-justified or removed.
 
-#### Risk PBR-09: Transitive dependency advisories in development/reporting toolchain — Score: 5
-
-**Priority Score:** Security Impact (2) + Breakage Probability (1) + Maintenance Burden (2) = **5 points**
-**Impact:** `npm audit` on 2026-11-05 reported 11 advisories (7 HIGH) across transitive dependencies. Exposure is LOW: dev/test toolchain only, not reachable via untrusted production traffic.
-**Status:** RECORDED / ACCEPTED MAINTENANCE TRIGGER — HIGH advisories resolved in-major; residual low/moderate dependencies trigger-gated on upstream library updates.
-**Affected:** `package.json`, `package-lock.json`
-
-**Problem:** Four packages had vulnerabilities: `fast-uri` (5 HIGH, GHSA-cf4q-vjgg-v654), `axios` (1 HIGH, GHSA-8hc4-vh64-cxmj), `follow-redirects` (GHSA-jchw-25xp-jwwc), and `brace-expansion` (GHSA-mh99-v99m-4gvg). TRIAGE-01 moved `fast-uri` to 3.1.9 lockfile-only, and TRIAGE-07 added `package.json` `"overrides": { "axios": "1.20.0" }` while in-range updating `follow-redirects` to 1.16.2 and `brace-expansion` to 5.0.12, clearing all HIGH advisories inside current majors with 0 regressions.
-
-Two residual dependencies remain trigger-gated:
-1. `deepmerge@4.3.1` (LOW, GHSA-gcqx-w48m-w2h4): prototype pollution advisory via `@serenity-js/playwright-test`. 4.3.1 is the latest release on npm; upstream Serenity/JS 3.49.0 still depends on 4.3.1, so no upstream patch exists. Trigger: bump when Serenity/JS patches or replaces `deepmerge`.
-2. `glob` / `minimatch` (MODERATE, GHSA-52f3-5v77-6656 / GHSA-f8mg-x85v-4845): required by `@cucumber/cucumber@^10.9.0`. Trigger: bump when `@cucumber/cucumber` 13 is reviewed and adopted as a major upgrade.
-
-**Success Criteria:**
-- [ ] When upstream Serenity/JS publishes a release addressing `deepmerge` GHSA-gcqx-w48m-w2h4, evaluate and adopt.
-- [ ] When `@cucumber/cucumber` 13 is scheduled for evaluated upgrade, verify resolved glob/minimatch trees and drop residual audit allowances.
-
 ### Resolved Risks
 
 Moved here from the priority bands above: an item whose `**Status:**` records it as
 resolved does not belong under open work. Blocks are verbatim as last written and keep
 their original relative order.
+
+#### Risk PBR-09: Transitive dependency advisories in development/reporting toolchain — Score: 5
+
+**Priority Score:** Security Impact (2) + Breakage Probability (1) + Maintenance Burden (2) = **5 points**
+**Impact:** `npm audit` on 2026-11-05 reported 11 advisories (7 HIGH), drifting by 2026-12-23 to 14 advisories (4 HIGH `axios@1.20.0`, 10 MODERATE `semver`/`glob`/`minimatch`). Exposure is LOW: dev/test toolchain only, not reachable via untrusted production traffic.
+**Status:** ✅ RESOLVED 2026-12-26 by PB-MAINT-01 (`PB-1(a)` / `XPS-01` D4 & D6) — `npm audit` 0 prod / 0 full across 203 audited packages; weekly fail-closed `dependency-audit.yml` gate active.
+**Affected:** `package.json`, `package-lock.json`, `scripts/check-dependency-audit.mjs`, `docs/dependency-audit-policy.md`, `.github/workflows/dependency-audit.yml`
+
+**Problem:** After `TRIAGE-01` (`fast-uri` 3.1.9) and `TRIAGE-07` (`"axios": "1.20.0"` override, `follow-redirects` 1.16.2, `brace-expansion` 5.0.12), newer advisories accumulated on `axios@1.20.0` (HIGH `GHSA-6746-99mh-37fc`), `semver@<=7.8.5` (MODERATE `GHSA-rfgr-cjwv-66j6`), and `glob`/`minimatch` via `@cucumber/cucumber@12.9.0`.
+
+**Success Criteria:**
+- [x] Coordinated upgrade to `@cucumber/cucumber@13.3.0` (removes `glob` and `minimatch`), all nine `@serenity-js/*@3.50.0` packages (adopts `axios@1.22.0` and `semver@7.8.6`, drops `deepmerge`), and `playwright`/`@playwright/test ~1.66.1`, retiring the `"axios": "1.20.0"` override. **Done 2026-12-26.**
+- [x] One narrowly parent-scoped patch override `"@cucumber/cucumber@13.3.0": { "semver": "7.8.6" }` with an explicit removal trigger in `docs/dependency-audit-policy.md`; live `npm audit --package-lock-only --omit=dev` and `npm audit --package-lock-only` both exit `0` (`0` vulnerabilities). **Done 2026-12-26.**
+- [x] Fail-closed `npm run audit:ci` gate (`scripts/check-dependency-audit.mjs`) and weekly `.github/workflows/dependency-audit.yml` workflow (`XPS-01` D6). **Done 2026-12-26.**
 
 #### Risk PBR-10: Tag lint passed when the UI lane was missing — Score: 4
 
@@ -1072,7 +1086,6 @@ rename moved inside the container invocation.
 **See:** commit `fcd96a7`; failed run 29918234946 vs green run 29918600202.
 
 ---
----
 
 #### Risk PBR-08: Main lanes would reset, wipe and re-configure any host PARABANK_URL named — Score: 12
 
@@ -1093,14 +1106,14 @@ The style folders' setup independently never resets a non-loopback host.
 |---|---:|---:|---|
 | HIGH (20–30) | 0 | 0 | All review findings resolved (R-01, R-02, R-03, R-04) |
 | MEDIUM (10–19) | 0 | 0 | PBR-06, PBR-07 resolved 2026-09-01; PBR-08 resolved 2026-10-19 |
-| LOW (0–9) | 0 | 4 | PBR-01, PBR-04, PBR-05, PBR-09 — asserted, not accommodated |
-| **Total requiring action** | **0** | **4** | — |
-| Resolved | 8 | — | PBR-02, PBR-03, PBR-06, PBR-07, PBR-08, PBR-10 + 2 phase-0 risks |
+| LOW (0–9) | 0 | 3 | PBR-01, PBR-04, PBR-05 — live upstream SUT allowances, asserted not accommodated |
+| **Total requiring action** | **0** | **3** | — |
+| Resolved | 9 | — | PBR-02, PBR-03, PBR-06, PBR-07, PBR-08, PBR-09, PBR-10 + 2 phase-0 risks |
 
-**Nothing requires immediate action.** The four LOW items are `RECORDED`: PBR-01, PBR-04, and PBR-05 are live upstream
-defects asserted against rather than accommodated, while PBR-09 records toolchain dependency advisories;
-each is re-checked on upstream SUT/library triggers. Active maintenance items (TRIAGE-16 remaining, LOW) are tracked
-in the root worklist.
+**Nothing requires immediate action.** The three remaining LOW items (`PBR-01`, `PBR-04`, and `PBR-05`) are `RECORDED`
+upstream ParaBank SUT allowances asserted against rather than accommodated; each is re-checked only on a deliberate
+upstream SUT commit bump (`DR-PB-02`). `PBR-09` was resolved by `PB-MAINT-01` (`0` prod / `0` full advisories), and
+all 16 root triage items (`TRIAGE-01..16`) plus `Antigravity_Gemini_4_v1` `R-01..R-09` are closed.
 
 ---
 
@@ -1138,28 +1151,8 @@ owner-recorded decisions in `portfolio-docs/PORTFOLIO_PERF_AND_DAST_LANES_DESIGN
    plan; candidate for a post-P5 worklist item.
 4. **LoanProcessor SOAP service beyond the A5 journey** — same.
 5. **Tag lint passes when the UI lane is missing** — delivered 2026-12-15 as Risk PBR-10 (see Resolved Risks) under the owner-approved [plan v1](implementation-plans/2026-12-15_pb-ns5-tag-lint-missing-lane.md). The number is kept so that steps 6 and 7 keep theirs. Source: the portfolio verdict-script survey (P-15), [section 2.1](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/portfolio-docs/PORTFOLIO_VERDICT_SCRIPT_NEGATIVE_CONTROLS_SURVEY_2026-12-12.md#21-gates-found-to-pass-on-empty-or-missing-input), read at main `bc3dcf9`.
-6. **Prove the report and evidence gates fail on empty or missing input** — added 2026-12-13,
-   not scheduled; the higher-priority of the two P-15 batch 2 candidates. The checking libraries
-   have bad-input tests, but the scripts that load the files and set the exit code do not:
-   - `scripts/check-report.ts`: an empty JSON folder, no feature scenarios, and a missing or small
-     `index.html` are untested.
-   - `scripts/check-style-03-report.ts`: the empty-artefact and missing or small HTML branches are
-     untested.
-   - `scripts/check-pages-report.ts` and `prepare-pages-report.ts`: invalid Serenity JSON, a
-     malformed `evidence.json`, a wrong or short source ref, and a scenario count other than 8 are
-     untested.
-   - `src/quality/perf-run-lifecycle.ts` (`promotePerfSnapshot`): only a provenance mismatch is
-     tested; a missing summary, malformed JSON and missing HTML are not.
-   - `scripts/smoke-safety.mjs`: the diff logic is tested; a non-200 response and an empty snapshot
-     are not.
-   Suggested: script-level tests that feed each an empty, a missing and a malformed input and
-   expect a non-zero exit.
-7. **Add bad-input tests to three consistency checks** — added 2026-12-13, not scheduled.
-   `scripts/run-unit-tests.mjs` fails when it finds no test files, but nothing proves it.
-   `scripts/build-sut.ps1`'s pin and compose-tag checks are tested only through an inline
-   TypeScript copy of the logic, which proves only the copy. `src/quality/backlog-integrity.ts` is
-   untested with a missing version header or an empty backlog. Suggested: one bad-input case for
-   each, run against the real script.
+6. **Prove the report and evidence gates fail on empty or missing input** — **delivered 2026-12-26** under `PB-MAINT-01` (`PB-2(a)`, [plan v1](implementation-plans/2026-12-23_pb-maint-01-xps-01-tranche-3-remediation.md)); the number is kept so numbering stays stable. Subprocess and boundary negative controls now live in `tests/unit/verdict-scripts-negative.test.ts`, `tests/unit/perf-run-lifecycle.test.ts`, `tests/unit/promote-perf-snapshot.test.ts`, and `tests/unit/pages-evidence.test.ts`, proving non-zero exits / thrown errors on `scripts/check-tags.ts`, `scripts/check-report.ts`, `scripts/check-style-03-report.ts` (including `/login/<user>/<pass>` credential-leak rejection), `scripts/check-pages-report.ts`, `scripts/prepare-pages-report.ts`, `src/quality/perf-run-lifecycle.ts` (`promotePerfSnapshot`), `scripts/promote-perf-snapshot.mjs`, and `scripts/smoke-safety.mjs` (HTTP 500, empty accounts `[]`, NFR-6 body deadline, non-loopback target).
+7. **Add bad-input tests to three consistency checks** — **delivered 2026-12-26** under `PB-MAINT-01` (`PB-2(a)`). `tests/unit/verdict-scripts-negative.test.ts` proves `scripts/run-unit-tests.mjs` exits `1` on an empty `tests/unit/` directory; `tests/unit/reproducibility-gaps.test.ts` invokes the real `pwsh ./scripts/build-sut.ps1` subprocess (replacing the inline TypeScript copy) to fail fast on mismatched `-UpstreamCommit`, missing `-ImagePinsPath`, and malformed pin digests; and `tests/unit/backlog-integrity.test.ts` proves `parseCurrentVersionEntry` fails closed on empty input or missing version headers.
 
    Both come from the portfolio
    [verdict-script survey](https://github.com/GBrooks1970/test-automation-portfolio/blob/main/portfolio-docs/PORTFOLIO_VERDICT_SCRIPT_NEGATIVE_CONTROLS_SURVEY_2026-12-12.md),

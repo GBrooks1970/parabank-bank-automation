@@ -37,6 +37,7 @@ export interface OperationCoverageSummary {
 export class SpecConformance {
   private readonly exercised = new Set<OperationName>();
   private readonly appliedDeviations = new Set<string>();
+  private readonly validatorCache = new Map<string, ValidateFunction>();
 
   private constructor(
     public readonly spec: Record<string, unknown>,
@@ -250,8 +251,12 @@ export class SpecConformance {
   }
 
   private schemaValidator(pointer: string): ValidateFunction {
+    const cached = this.validatorCache.get(pointer);
+    if (cached) return cached;
     const existing = this.ajv.getSchema(pointer);
-    return existing ?? this.ajv.compile({ $ref: pointer });
+    const validator = existing ?? this.ajv.compile({ $ref: pointer });
+    this.validatorCache.set(pointer, validator);
+    return validator;
   }
 
   private operation(contract: OperationContract): OpenApiOperation | undefined {

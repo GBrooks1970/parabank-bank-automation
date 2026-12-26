@@ -17,4 +17,12 @@
         Tag    = 'tomcat:10.1.57-jre21-temurin-noble'
         Digest = 'sha256:0d187897e49c9ef3f642f52d19db7f4eab20657f4ab086e680481e10eb69d3fa'
     }
+
+    # Official Grafana k6 image. Multi-platform OCI index resolved and reviewed 2026-12-26
+    # (promoted into config/container-image-pins.psd1 under PB-MAINT-01 / PB-3(a), aligned
+    # with @types/k6@^2.0.1 in package.json).
+    K6Runner = @{
+        Tag    = 'grafana/k6:2.4.0'
+        Digest = 'sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276'
+    }
 }
