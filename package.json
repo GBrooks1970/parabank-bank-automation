@@ -21,6 +21,8 @@
     "test:style-03": "playwright test -c test-style-03/playwright.config.ts",
     "report:style-03": "node scripts/report-style-03.mjs",
     "check:style-03-report": "tsx scripts/check-style-03-report.ts",
+    "test:style-06": "node test-style-06/run.mjs",
+    "check:style-06": "node scripts/check-style-06.mjs",
     "report": "node scripts/report.mjs",
     "check:smoke-safety": "tsx scripts/smoke-safety.mjs",
     "check:report": "tsx scripts/check-report.ts",

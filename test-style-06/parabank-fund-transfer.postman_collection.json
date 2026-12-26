@@ -1,0 +1,391 @@
+{
+  "info": {
+    "_postman_id": "3f6b8a4e-2d1c-4b7a-9e06-5c0d1a2b0606",
+    "name": "ParaBank fund transfer (test-style-06)",
+    "description": "The sdet-technical-task fund-transfer brief's 11 API tests as a Postman collection, run headless by Newman against the local pinned ParaBank SUT (PB-STYLE-04). Run it with `npm run test:style-06`, which resets the SUT first. The collection itself never resets or wipes data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Setup",
+      "description": "Discovers the seeded customer and accounts (never hard-coded), storing them as collection variables. Not counted as test requests.",
+      "item": [
+        {
+          "name": "Log in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Setup: login returns the seeded customer', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const customer = pm.response.json();",
+                  "  pm.expect(customer.id, 'customer id').to.be.a('number');",
+                  "  pm.collectionVariables.set('customerId', String(customer.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/parabank/services/bank/login/{{username}}/{{password}}",
+            "description": "Logs in through the API as the seeded demo user."
+          }
+        },
+        {
+          "name": "Discover accounts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const MIN_SOURCE_BALANCE = 100;",
+                  "pm.test('Setup: discovers a funded CHECKING and a SAVINGS account', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const accounts = pm.response.json();",
+                  "  const checking = accounts.find((a) => a.type === 'CHECKING' && a.balance >= MIN_SOURCE_BALANCE);",
+                  "  const savings = accounts.find((a) => a.type === 'SAVINGS');",
+                  "  pm.expect(checking, 'a CHECKING account holding at least $100').to.be.an('object');",
+                  "  pm.expect(savings, 'a SAVINGS account').to.be.an('object');",
+                  "  pm.collectionVariables.set('checkingId', String(checking.id));",
+                  "  pm.collectionVariables.set('savingsId', String(savings.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/parabank/services/bank/customers/{{customerId}}/accounts",
+            "description": "Picks the first CHECKING account holding at least $100 (a genuine in-funds source) and the first SAVINGS account."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Direct transfer",
+      "description": "Brief Part 2: a valid transfer succeeds.",
+      "item": [
+        {
+          "name": "Transfer $25.00 from checking to savings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('handles a successful transfer request', function () {",
+                  "  const from = pm.collectionVariables.get('checkingId');",
+                  "  const to = pm.collectionVariables.get('savingsId');",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.text()).to.equal(`Successfully transferred $25.00 from account #${from} to account #${to}`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/parabank/services/bank/transfer?fromAccountId={{checkingId}}&toAccountId={{savingsId}}&amount=25.00",
+            "description": "Plain-text confirmation echoing the amount as sent, despite a JSON content type."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rejections",
+      "description": "Brief Part 2: invalid transfers are rejected. One request, driven by rejections.data.json (6 iterations). Statuses and bodies are asserted as observed on the pinned SUT.",
+      "item": [
+        {
+          "name": "Rejected transfer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = { CHECKING: pm.collectionVariables.get('checkingId'), SAVINGS: pm.collectionVariables.get('savingsId') };",
+                  "let params = pm.iterationData.get('params') || {};",
+                  "if (typeof params === 'string') params = JSON.parse(params);",
+                  "pm.request.url.query.clear();",
+                  "Object.entries(params).forEach(([key, value]) => {",
+                  "  pm.request.url.query.add({ key, value: ids[value] !== undefined ? ids[value] : String(value) });",
+                  "});",
+                  "",
+                  "// Snapshot the source balance so the test can prove what moved.",
+                  "pm.sendRequest({ url: `${pm.variables.get('baseUrl')}/parabank/services/bank/accounts/${pm.collectionVariables.get('checkingId')}`, header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  if (err) throw err;",
+                  "  pm.variables.set('balanceBefore', String(res.json().balance));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cents = (value) => Math.round(Number(value) * 100);",
+                  "const name = pm.iterationData.get('name');",
+                  "const expectedStatus = pm.iterationData.get('expectedStatus');",
+                  "const bodyPattern = pm.iterationData.get('bodyPattern');",
+                  "const before = pm.variables.get('balanceBefore');",
+                  "pm.test(`rejects ${name}`, function () {",
+                  "  pm.expect(pm.response.code, 'the request must be rejected').to.be.at.least(400);",
+                  "  pm.response.to.have.status(expectedStatus);",
+                  "  if (bodyPattern !== null && bodyPattern !== undefined) {",
+                  "    pm.expect(pm.response.text()).to.match(new RegExp(bodyPattern));",
+                  "  }",
+                  "});",
+                  "// A rejected request must not move money.",
+                  "pm.sendRequest({ url: `${pm.variables.get('baseUrl')}/parabank/services/bank/accounts/${pm.collectionVariables.get('checkingId')}`, header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  pm.test(`rejects ${name}: no money moved`, function () {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(cents(res.json().balance)).to.equal(cents(before));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/parabank/services/bank/transfer",
+            "description": "Query parameters come from the iteration row; CHECKING and SAVINGS stand for the discovered account ids."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Observed acceptance",
+      "description": "Requests a careful reader would expect to be rejected but which the SUT accepts. Asserted as observed (design doc section 5.7) and named as SUT quirks.",
+      "item": [
+        {
+          "name": "Transfer a negative amount",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Snapshot the source balance so the test can prove what moved.",
+                  "pm.sendRequest({ url: `${pm.variables.get('baseUrl')}/parabank/services/bank/accounts/${pm.collectionVariables.get('checkingId')}`, header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  if (err) throw err;",
+                  "  pm.variables.set('balanceBefore', String(res.json().balance));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cents = (value) => Math.round(Number(value) * 100);",
+                  "const from = pm.collectionVariables.get('checkingId');",
+                  "const to = pm.collectionVariables.get('savingsId');",
+                  "const before = pm.variables.get('balanceBefore');",
+                  "pm.test('accepts a negative amount (SUT quirk)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.text()).to.equal(`Successfully transferred $-50 from account #${from} to account #${to}`);",
+                  "});",
+                  "pm.sendRequest({ url: `${pm.variables.get('baseUrl')}/parabank/services/bank/accounts/${pm.collectionVariables.get('checkingId')}`, header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  pm.test('accepts a negative amount: money moves in reverse', function () {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(cents(res.json().balance) - cents(before)).to.equal(5000);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/parabank/services/bank/transfer?fromAccountId={{checkingId}}&toAccountId={{savingsId}}&amount=-50",
+            "description": "SUT quirk: negative transfer amounts are accepted (HTTP 200) and move money in reverse."
+          }
+        },
+        {
+          "name": "Transfer to the same account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get('checkingId');",
+                  "pm.test('accepts a transfer to the same account (SUT quirk)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.text()).to.equal(`Successfully transferred $5 from account #${id} to account #${id}`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/parabank/services/bank/transfer?fromAccountId={{checkingId}}&toAccountId={{checkingId}}&amount=5",
+            "description": "SUT quirk: same-account transfers are accepted (HTTP 200)."
+          }
+        },
+        {
+          "name": "Transfer beyond the available balance",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({ url: `${pm.variables.get('baseUrl')}/parabank/services/bank/accounts/${pm.collectionVariables.get('checkingId')}`, header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  if (err) throw err;",
+                  "  pm.variables.set('overdraftAmount', String(Math.ceil(res.json().balance) + 1000));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('accepts an overdraft beyond the available balance (SUT quirk)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.sendRequest({ url: `${pm.variables.get('baseUrl')}/parabank/services/bank/accounts/${pm.collectionVariables.get('checkingId')}`, header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  pm.test('accepts an overdraft: the source balance goes negative', function () {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.json().balance).to.be.below(0);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/parabank/services/bank/transfer?fromAccountId={{checkingId}}&toAccountId={{savingsId}}&amount={{overdraftAmount}}",
+            "description": "SUT quirk: overdrafts are permitted (the seed already holds negative balances)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transaction history",
+      "description": "Brief Part 3: the transfer appears in the source account's ledger.",
+      "item": [
+        {
+          "name": "Transfer $13.57 and find its debit",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({ url: `${pm.variables.get('baseUrl')}/parabank/services/bank/accounts/${pm.collectionVariables.get('checkingId')}/transactions`, header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  if (err) throw err;",
+                  "  pm.variables.set('knownTransactionIds', JSON.stringify(res.json().map((t) => t.id)));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cents = (value) => Math.round(Number(value) * 100);",
+                  "const EXPECTED_CENTS = 1357;",
+                  "const known = new Set(JSON.parse(pm.variables.get('knownTransactionIds')));",
+                  "const checkingId = Number(pm.collectionVariables.get('checkingId'));",
+                  "pm.test('the ledger transfer is accepted', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.sendRequest({ url: `${pm.variables.get('baseUrl')}/parabank/services/bank/accounts/${pm.collectionVariables.get('checkingId')}/transactions`, header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  pm.test('contains a debit entry for the source account after a transfer', function () {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    const fresh = res.json().filter((t) => !known.has(t.id));",
+                  "    pm.expect(fresh, 'exactly one new ledger entry on the source account').to.have.lengthOf(1);",
+                  "    const [debit] = fresh;",
+                  "    pm.expect(debit).to.include({ accountId: checkingId, type: 'Debit', description: 'Funds Transfer Sent' });",
+                  "    pm.expect(cents(debit.amount)).to.equal(EXPECTED_CENTS);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/parabank/services/bank/transfer?fromAccountId={{checkingId}}&toAccountId={{savingsId}}&amount=13.57",
+            "description": "A distinctive amount plus a before/after id diff isolates this transfer's debit from existing history."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "customerId",
+      "value": ""
+    },
+    {
+      "key": "checkingId",
+      "value": ""
+    },
+    {
+      "key": "savingsId",
+      "value": ""
+    }
+  ]
+}
