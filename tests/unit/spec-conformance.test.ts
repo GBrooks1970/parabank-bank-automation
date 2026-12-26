@@ -63,6 +63,51 @@ test('PBR-04 raw-text handling is selected only for an approved mutation operati
   assert.throws(() => login.assertOperation('login', jsonResponse(123)), /must be string/);
 });
 
+test('SpecConformance caches compiled AJV validators across repeated operation assertions (R-09)', () => {
+  const spec = SpecConformance.fromDocument(
+    documentWith({
+      '/login/{username}/{password}': operation('get', '200', {
+        type: 'object',
+        required: ['id'],
+        properties: { id: { type: 'integer' } }
+      })
+    })
+  );
+
+  // Instrument internal ajv.getSchema + ajv.compile to verify pointer schemas resolve/compile once
+  // and subsequent assertions hit validatorCache directly.
+  const ajv = (
+    spec as unknown as {
+      ajv: {
+        getSchema: (...args: unknown[]) => unknown;
+        compile: (...args: unknown[]) => unknown;
+      };
+      validatorCache: Map<string, unknown>;
+    }
+  ).ajv;
+  const validatorCache = (spec as unknown as { validatorCache: Map<string, unknown> }).validatorCache;
+  const originalGetSchema = ajv.getSchema.bind(ajv);
+  const originalCompile = ajv.compile.bind(ajv);
+  let ajvLookups = 0;
+  ajv.getSchema = (...args: unknown[]) => {
+    ajvLookups += 1;
+    return originalGetSchema(...args);
+  };
+  ajv.compile = (...args: unknown[]) => {
+    ajvLookups += 1;
+    return originalCompile(...args);
+  };
+
+  for (let i = 0; i < 5; i++) {
+    spec.assertOperation('login', jsonResponse({ id: 12212 + i }));
+  }
+  assert.equal(validatorCache.size, 1, 'Expected one cached validator entry');
+  assert.ok(
+    ajvLookups >= 1 && ajvLookups <= 2,
+    `Expected AJV resolution/compilation only on the first call, saw ${ajvLookups} calls across 5 assertions`
+  );
+});
+
 function documentWith(paths: Record<string, unknown>): Record<string, unknown> {
   return { openapi: '3.0.1', paths };
 }

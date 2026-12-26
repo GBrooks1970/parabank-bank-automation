@@ -82,6 +82,7 @@ export const TransferFundsUI = (amount: number, fromAccountId: number, toAccount
     `#actor transfers $${amount} from ${fromAccountId} to ${toAccountId}`,
     Navigate.to('/parabank/transfer.htm'),
     Wait.until(TransferPage.fromOption(fromAccountId), isPresent()),
+    Wait.until(TransferPage.toOption(toAccountId), isPresent()),
     Enter.theValue(String(amount)).into(TransferPage.amount),
     Select.value(String(fromAccountId)).from(TransferPage.fromSelect),
     Select.value(String(toAccountId)).from(TransferPage.toSelect),

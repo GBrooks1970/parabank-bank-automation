@@ -1,6 +1,6 @@
 import { Ensure, equals, isPresent } from '@serenity-js/assertions';
-import { Answerable, Check, q, Question, Task } from '@serenity-js/core';
-import { GetRequest, LastResponse, PostRequest, Send } from '@serenity-js/rest';
+import { Answerable, Check, Interaction, q, Question, Task } from '@serenity-js/core';
+import { CallAnApi, GetRequest, LastResponse, PostRequest, Send } from '@serenity-js/rest';
 import { Account, BANK, Customer, JSON_HEADERS } from './endpoints';
 import { TheBalanceOf, TheFirstFundedCheckingAccountId, TheFirstSavingsAccount, TheFirstSavingsAccountId, TheTransactionIdsOf } from './questions';
 import { idOf, NotedAccount, theNotes } from '../notes';
@@ -18,7 +18,21 @@ export const DiscoverTheStandardCustomer = (
 ): Task =>
   Task.where(
     `#actor discovers ${username}'s CHECKING and SAVINGS accounts`,
-    Send.a(GetRequest.to(`${BANK}/login/${encodeURIComponent(username)}/${encodeURIComponent(password)}`).using({ headers: JSON_HEADERS })),
+    // R-03: Call CallAnApi.as(actor).request(...) directly inside a named Interaction rather than
+    // Send.a(GetRequest.to(...)) so neither the step description nor any HTTPRequestResponse
+    // artefact writes the plaintext /login/<user>/<pass> URL into Serenity reports.
+    Interaction.where(`#actor logs in via the API as ${username}`, async (actor) => {
+      try {
+        await CallAnApi.as(actor).request({
+          method: 'GET',
+          url: `${BANK}/login/${encodeURIComponent(username)}/${encodeURIComponent(password)}`,
+          headers: JSON_HEADERS
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        throw new Error(message.replace(/(\/login\/)[^/\s"'<>]+\/[^/\s"'<>]+/gi, '$1{username}/{password}'));
+      }
+    }),
     Ensure.that(LastResponse.status(), equals(200)),
     theNotes().set('customerId', LastResponse.body<Customer>().id),
 

@@ -7,9 +7,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { Ensure, isLessThan } from '@serenity-js/assertions';
+import { actorCalled, Cast, engage, Question } from '@serenity-js/core';
 import { escapeHtml, safeGitHubRunUrl } from '../../perf/src/summary-helpers';
 import { KANBAN_BOARD_FILE } from '../../src/quality/pages-evidence';
-import { EXPECTED_REST_CROSS_CHECK_PATTERNS } from '../../src/quality/report-integrity';
+import { assertNoLoginCredentialLeak, EXPECTED_REST_CROSS_CHECK_PATTERNS, findLoginCredentialLeaks } from '../../src/quality/report-integrity';
 
 const ROOT = resolve(process.cwd());
 const localRequire = createRequire(join(ROOT, 'package.json'));
@@ -208,6 +211,67 @@ test('MUST-FAIL (check-style-03-report.ts): empty artefact dir, missing index.ht
   const r3 = runTsScript('scripts/check-style-03-report.ts', htmlDir, [], { CI: 'true' });
   assert.equal(r3.status, 1);
   assert.match(r3.stderr, /implausibly small/);
+
+  // (4) R-03 credential leak: plaintext AND base64-encoded /parabank/services/bank/login/john/demo rejected
+  writeFileSync(join(site, 'index.html'), `<!doctype html><html><body>${'ok '.repeat(500)}</body></html>`, 'utf8');
+  const rClean = runTsScript('scripts/check-style-03-report.ts', htmlDir, [], { CI: 'true' });
+  assert.equal(rClean.status, 0, `Expected clean style-03 report to pass, stderr: ${rClean.stderr}`);
+
+  const leakJsonPath = join(site, 'case-1.json');
+  writeFileSync(
+    leakJsonPath,
+    JSON.stringify({
+      name: STYLE_03_EXPECTED_SCENARIOS[0],
+      result: 'SUCCESS',
+      testSteps: [{ description: "John sends GET to '/parabank/services/bank/login/john/demo'" }]
+    }),
+    'utf8'
+  );
+  const rLeak = runTsScript('scripts/check-style-03-report.ts', htmlDir, [], { CI: 'true' });
+  assert.equal(rLeak.status, 1);
+  assert.match(rLeak.stderr, /plaintext \/parabank\/services\/bank\/login\/<user>\/<pass> URL detected/);
+  assert.throws(() => assertNoLoginCredentialLeak(site), /credential-leak check failed/);
+
+  // Base64-encoded HTTPRequestResponse artefact payload leak is also caught
+  const encodedUrl = Buffer.from('{"request":{"url":"http://localhost:8090/parabank/services/bank/login/john/demo"}}').toString('base64');
+  writeFileSync(
+    leakJsonPath,
+    JSON.stringify({
+      name: STYLE_03_EXPECTED_SCENARIOS[0],
+      result: 'SUCCESS',
+      reportData: [{ contents: encodedUrl }]
+    }),
+    'utf8'
+  );
+  const b64Leaks = findLoginCredentialLeaks(site);
+  assert.ok(b64Leaks.some((l) => /base64-encoded .*\/login\/<user>\/<pass>/.test(l)));
+});
+
+// ── test-style-03 overdraft oracle negative control (R-03) ───────────────────
+
+test('MUST-FAIL (test-style-03 overdraft oracle R-03): TheBalanceOf < 0 rejects capped $0.00 and positive $10.00 balances', async () => {
+  const specSource = readFileSync(join(ROOT, 'test-style-03', 'tests', 'fund-transfer-api.spec.ts'), 'utf8');
+  assert.match(
+    specSource,
+    /Ensure\.that\(TheBalanceOf\(idOf\('checking'\)\),\s*isLessThan\(0\)\)/,
+    'test-style-03 overdraft test must assert resulting balance < 0 via TheBalanceOf(idOf("checking"))'
+  );
+
+  // Verify the Serenity expectation fails on a $0.00 capped balance or $10.00 positive balance
+  // (both of which previously passed `TheBalanceChangeOf("checking") < 0`), and passes on -$1000.00.
+  engage(Cast.where((actor) => actor));
+  const actor = actorCalled('OracleCheck');
+
+  for (const nonOverdraftBalance of [0, 10]) {
+    const balanceQuestion = Question.about('the current balance of the account', () => nonOverdraftBalance);
+    await assert.rejects(
+      () => actor.attemptsTo(Ensure.that(balanceQuestion, isLessThan(0))),
+      /is less than 0|Expected/i
+    );
+  }
+
+  const overdraftBalance = Question.about('the current balance of the account', () => -1000);
+  await assert.doesNotReject(() => actor.attemptsTo(Ensure.that(overdraftBalance, isLessThan(0))));
 });
 
 // ── scripts/prepare-pages-report.ts & check-pages-report.ts (Next Step 6) ────

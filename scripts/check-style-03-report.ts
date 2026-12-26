@@ -8,7 +8,11 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { formatReportCoverageFailures, verifySerenityReport } from '../src/quality/report-integrity';
+import {
+  findLoginCredentialLeaks,
+  formatReportCoverageFailures,
+  verifySerenityReport
+} from '../src/quality/report-integrity';
 
 const SITE = 'test-style-03/target/site/serenity';
 
@@ -39,6 +43,9 @@ const coverage = verifySerenityReport(
   artifactFiles.map((file) => readFileSync(join(SITE, file), 'utf8'))
 );
 failures.push(...formatReportCoverageFailures(coverage, artifactFiles));
+if (existsSync(SITE)) {
+  failures.push(...findLoginCredentialLeaks(SITE));
+}
 
 function javaAvailable(): boolean {
   try {

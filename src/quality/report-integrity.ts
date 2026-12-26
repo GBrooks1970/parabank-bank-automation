@@ -1,3 +1,6 @@
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { extname, join, relative, sep } from 'node:path';
+
 export interface ScenarioResult {
   name: string;
   result: string;
@@ -188,4 +191,67 @@ export function verifyRestCrossCheckActivities(
     foundActivities,
     missingActivities
   };
+}
+
+const LOGIN_CREDENTIAL_URL_RE = /\/parabank\/services\/bank\/login\/[^/\s"'<>\\]+\/[^/\s"'<>\\]+/i;
+const CREDENTIAL_SCAN_EXTENSIONS = new Set(['.json', '.html', '.htm']);
+const BASE64_CONTENT_RE = /"(?:contents|value|data)"\s*:\s*"([A-Za-z0-9+/]{24,}={0,2})"/g;
+
+function walkArtifactFiles(root: string): string[] {
+  if (!existsSync(root)) return [];
+  const files: string[] = [];
+  for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const full = join(root, entry.name);
+    if (lstatSync(full).isSymbolicLink()) continue;
+    if (entry.isDirectory()) {
+      files.push(...walkArtifactFiles(full));
+    } else if (entry.isFile()) {
+      files.push(full);
+    }
+  }
+  return files;
+}
+
+/**
+ * Scans a Serenity report directory for leaked `/parabank/services/bank/login/<user>/<pass>`
+ * URLs in raw JSON/HTML artefacts and base64-encoded Serenity HTTPRequestResponse payloads (R-03).
+ */
+export function findLoginCredentialLeaks(siteRoot: string): string[] {
+  const leaks: string[] = [];
+  for (const file of walkArtifactFiles(siteRoot)) {
+    const ext = extname(file).toLowerCase();
+    if (!CREDENTIAL_SCAN_EXTENSIONS.has(ext)) continue;
+    const rel = relative(siteRoot, file).split(sep).join('/');
+    const raw = readFileSync(file, 'utf8');
+
+    if (LOGIN_CREDENTIAL_URL_RE.test(raw)) {
+      leaks.push(`${rel}: plaintext /parabank/services/bank/login/<user>/<pass> URL detected`);
+      continue;
+    }
+
+    if (ext === '.json') {
+      for (const match of raw.matchAll(BASE64_CONTENT_RE)) {
+        try {
+          const decoded = Buffer.from(match[1], 'base64').toString('utf8');
+          if (LOGIN_CREDENTIAL_URL_RE.test(decoded)) {
+            leaks.push(`${rel}: base64-encoded /parabank/services/bank/login/<user>/<pass> URL detected`);
+            break;
+          }
+        } catch {
+          // Ignore non-base64 strings
+        }
+      }
+    }
+  }
+  return leaks;
+}
+
+/**
+ * Throws if any Serenity report artefact contains a plaintext or base64-encoded login credential URL.
+ */
+export function assertNoLoginCredentialLeak(siteRoot: string): void {
+  const leaks = findLoginCredentialLeaks(siteRoot);
+  if (leaks.length > 0) {
+    throw new Error(`Serenity report credential-leak check failed:\n- ${leaks.join('\n- ')}`);
+  }
 }

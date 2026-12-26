@@ -23,12 +23,17 @@ export const PARABANK_URL = (process.env.PARABANK_URL ?? 'http://localhost:8090'
  * demo when directed with PARABANK_URL=https://parabank.parasoft.com, is used as it is: no reset,
  * and the overdraft test is skipped there.
  */
-export const IS_LOCAL_TARGET = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(new URL(PARABANK_URL).hostname.toLowerCase());
+const parsedTargetUrl = new URL(PARABANK_URL);
+if (parsedTargetUrl.protocol !== 'http:' && parsedTargetUrl.protocol !== 'https:') {
+  throw new Error(`Unsupported PARABANK_URL scheme '${parsedTargetUrl.protocol}' (expected http: or https:)`);
+}
+export const IS_LOCAL_TARGET = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(parsedTargetUrl.hostname.toLowerCase());
 export const SERENITY_OUTPUT = join(__dirname, 'target', 'site', 'serenity');
 
 export default defineConfig<SerenityFixtures, SerenityWorkerFixtures>({
   testDir: './tests',
   globalSetup: './global-setup.ts',
+  globalTeardown: './global-teardown.ts',
   fullyParallel: false,
   workers: 1,
   retries: 0,

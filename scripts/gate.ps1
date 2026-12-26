@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Phase-0 boot gate for the ParaBank SUT: wait for the app, seed the database, then
     verify every surface this project will test.
@@ -23,11 +23,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# DR-PB-13: this gate POSTs initializeDB (a full data reset), so it refuses any host but the
-# local SUT before making a request.
-$gateHost = try { ([uri]$BaseUrl).Host.ToLowerInvariant() } catch { '' }
-if ($gateHost -notin @('localhost', '127.0.0.1', '::1', '[::1]')) {
-    Write-Error "GATE REFUSED: -BaseUrl $BaseUrl is not the local SUT (localhost / 127.0.0.1 / ::1). The gate resets data (initializeDB), so it never runs against another host (DR-PB-13)."
+# DR-PB-13: this gate POSTs initializeDB (a full data reset), so it refuses any non-http(s) or
+# non-loopback target before making a request (aligned with src/quality/target-guard.ts).
+$gateUri = try { [uri]$BaseUrl } catch { $null }
+$gateScheme = if ($null -ne $gateUri) { $gateUri.Scheme.ToLowerInvariant() } else { '' }
+$gateHost = if ($null -ne $gateUri) { $gateUri.Host.ToLowerInvariant() } else { '' }
+if ($gateScheme -notin @('http', 'https') -or $gateHost -notin @('localhost', '127.0.0.1', '::1', '[::1]')) {
+    Write-Error "GATE REFUSED: -BaseUrl $BaseUrl is not an http(s) local SUT URL (localhost / 127.0.0.1 / ::1). The gate resets data (initializeDB), so it never runs against another host or scheme (DR-PB-13)."
     exit 1
 }
 
