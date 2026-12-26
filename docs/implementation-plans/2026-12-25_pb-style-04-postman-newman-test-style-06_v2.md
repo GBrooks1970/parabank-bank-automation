@@ -1,7 +1,7 @@
 ---
 version: 2
 created: 2026-12-25T10:40Z
-updated: 2026-12-26T07:54Z
+updated: 2026-12-26T07:56Z
 project: parabank-bank-automation
 type: implementation-plan
 item: PB-STYLE-04
@@ -201,3 +201,15 @@ Decisions D1 to D8 were all set to (a) as recommended, so Newman runs from Postm
     - overdraft 200, leaving the balance at −1000
     - ledger 13.57 gives exactly one new Debit "Funds Transfer Sent"
   - **Result:** no observation contradicts the design. Step 3 may start once the `verify` baseline is complete.
+
+### `verify` baseline completed (2026-12-26)
+
+  - With the owner's approval, `npx playwright install chromium` (Playwright 1.61.1) downloaded Chrome Headless Shell 149.0.7827.55 (`chromium-headless-shell` v1228, 113.6 MiB) in 16 s.
+  - `npm run verify` then passed in 32 s (exit 0). This is the baseline Verification 3 compares against.
+    - typecheck passed
+    - `test:unit`: 120 of 120
+    - `check:smoke-safety`: 2 scenarios and 6 steps, then 1 scenario and 4 steps
+    - `test:api`: 14 scenarios and 49 steps
+    - `test:ui`: 8 scenarios and 49 steps
+    - `report` and `check:report` passed
+  - Step 0 is complete. Step 3 is next.
