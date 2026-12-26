@@ -1,7 +1,7 @@
 ---
 version: 2
 created: 2026-12-25T10:40Z
-updated: 2026-12-26T07:56Z
+updated: 2026-12-26T08:06Z
 project: parabank-bank-automation
 type: implementation-plan
 item: PB-STYLE-04
@@ -214,3 +214,15 @@ Decisions D1 to D8 were all set to (a) as recommended, so Newman runs from Postm
     - `report` and `check:report` passed
   - Clarification: `report` printed "Java not found — skipping Serenity HTML generation (runs in CI)", so on PC C only the JSON artefacts were checked by `check:report`. The HTML report is covered by CI.
   - Step 0 is complete. Step 3 is next.
+
+### Full toolchain baseline with Java (2026-12-26)
+
+  - **Java installed:** with the owner's approval, `winget install EclipseAdoptium.Temurin.21.JDK` installed Temurin 21.0.13.1+2 (LTS) in 71 s, from a hash-verified Adoptium MSI. It matches CI's `setup-java` Temurin 21. No other required tool was missing: PowerShell 7.7.1, Node v24.22.3, gh 2.106.1 and git 2.56.1 were already present, and Maven isn't needed because the SUT builds in Docker.
+  - **`npm run verify`:** passed in 46 s (exit 0), with the same counts as above. `report` fetched the pinned `serenity-cli` 4.3.4 jar from Maven Central and generated `target/site/serenity/index.html` (70,716 bytes). `check:report` printed: "all 8 ui scenarios present and SUCCESS; REST cross-checks verified; HTML report present". This replaces the JSON-only result above as the Verification 3 baseline.
+  - **Additional styles, as CI runs them:**
+    - `typecheck:style-02` passed in 1 s.
+    - `test:style-02` passed 12 of 12 in 3.8 s.
+    - `typecheck:style-03` passed in 1 s.
+    - `test:style-03` passed 12 of 12 in 13.3 s.
+    - `report:style-03` passed.
+    - `check:style-03-report` printed: "all 12 scenarios present and SUCCESS; HTML report present".
