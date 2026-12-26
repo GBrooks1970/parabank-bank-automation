@@ -31,6 +31,15 @@ version again remain unchanged.
 The local output image `parabank:d1bf006` is not an external input; it names the product
 of the reviewed source, builder, and runtime pins for local Compose lifecycle commands.
 
+### Test-tool images pinned in their runners
+
+Some lanes run a tool image that is not part of the SUT build. These are pinned by digest in the runner that
+starts them, not in `config/container-image-pins.psd1`, and the `pin-drift` lane doesn't watch them.
+
+| Purpose | Exact tag | Multi-platform index digest | Where pinned | Reviewed provenance |
+|---|---|---|---|---|
+| Newman, test-style-06 (PB-STYLE-04) | `postman/newman:6.1.3-alpine` | `sha256:d9b5e780ead0026bbb37f3759cd7b10fc8a88cd4030c8266a7c5e343d75a5198` | `DEFAULT_NEWMAN_IMAGE` in `test-style-06/run.mjs`, checked by `npm run check:style-06` | Postman's official repository, last published 2024-06-10; `6.1.3-alpine` was its newest tag on 2026-12-25 (also `6`, `alpine`, `latest`). Resolved and pulled 2026-12-26: linux/amd64, created 2024-06-10T02:29:10Z, Newman 6.1.3 on **Node 16.20.2 (past end of life)**. Bundled packages were not audited and are likely to carry known advisories. Docker keeps them out of the lockfile; it doesn't remove them. A refresh to current Newman means building our own image (PB-STYLE-04 v2, D8 (b)). |
+
 ## Enforcement, and where drift is detected
 
 Two different things are enforced in two different places (DR-PB-11). Keeping them apart is

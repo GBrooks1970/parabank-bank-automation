@@ -22,6 +22,9 @@
 - `test-style-03/` (DR-PB-12) keeps the same `*.spec.ts` files and test titles as style-02, and the
   Screenplay rule above: Tasks are imperative verb phrases (`TransferFundsThroughTheUi`), Questions are noun
   phrases (`TheBalanceOf`), and targets are grouped per page (`TransferForm.amount`) under `tests/screenplay/`.
+- `test-style-06/` (DR-PB-12) follows Postman conventions: `*.postman_collection.json`, `*.postman_environment.json` and
+  `*.data.json` iteration data. Folder names are the brief's areas in sentence case (`Direct transfer`), request names are
+  imperative (`Transfer $25.00 from checking to savings`), and `pm.test` titles reuse style-02's test titles where one maps.
 
 ## Gherkin
 

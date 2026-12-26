@@ -107,10 +107,10 @@ Useful subsets: `npx cucumber-js --profile api --tags "@smoke"` /
 `--profile ui --tags "@smoke"` (store-safe read-only), `--profile api --tags "@negative"`
 (FR-B4 observed error contract), `--profile ui` (UI journeys only).
 
-### Additional test styles (`test-style-02/`, `test-style-03/`)
+### Additional test styles (`test-style-02/`, `test-style-03/`, `test-style-06/`)
 
-Two folders implement the same fund-transfer interview brief against the same pinned SUT, as a
-side-by-side comparison with the main lanes. Both have the same 12 tests: 1 UI transfer with a REST
+Three folders implement the same fund-transfer interview brief against the same pinned SUT, as a
+side-by-side comparison with the main lanes. Styles 02 and 03 have the same 12 tests: 1 UI transfer with a REST
 cross-check, 1 valid API transfer, 6 rejected requests, 3 flagged assert-as-observed quirks and
 1 ledger debit.
 
@@ -119,10 +119,14 @@ cross-check, 1 valid API transfer, 6 rejected requests, 3 flagged assert-as-obse
 - [`test-style-03/`](test-style-03/README.md) uses **Serenity/JS Screenplay on Playwright Test**
   (`@serenity-js/playwright-test`, `CallAnApi`). It produces its own content-checked Serenity BDD
   report.
+- [`test-style-06/`](test-style-06/README.md) is a **Postman collection run by Newman** in a digest-pinned Docker image.
+  It covers the 11 API tests (11 of 12: the UI transfer is out of scope), runs against the local SUT only, and needs no npm
+  dependency.
 
-Both sit outside `npm run verify` and run in CI as their own steps (DR-PB-12):
-`npm run test:style-02`, and `npm run test:style-03 && npm run report:style-03 && npm run check:style-03-report`.
-Either can also run against the live public demo when directed: set `PARABANK_URL=https://parabank.parasoft.com`.
+All three sit outside `npm run verify` and run in CI as their own steps (DR-PB-12):
+`npm run test:style-02`, `npm run test:style-03 && npm run report:style-03 && npm run check:style-03-report`, and
+`npm run test:style-06` (with `npm run check:style-06` in the static job).
+Styles 02 and 03 can also run against the live public demo when directed: set `PARABANK_URL=https://parabank.parasoft.com`.
 A remote host is never reset and the overdraft test is skipped there. The main Cucumber lanes refuse any non-local
 `PARABANK_URL` (DR-PB-13).
 
