@@ -1,0 +1,52 @@
+# Scheduled and PR-gated fail-closed npm dependency audit (XPS-01 D6 / PB-MAINT-01).
+# Runs zero-dependency scripts/check-dependency-audit.mjs against package-lock.json
+# without npm ci, enforcing zero production advisories and zero unexempted full-tree
+# advisories, and uploads raw JSON evidence for 7 days.
+name: dependency-audit
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # weekly, Monday 06:00 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/dependency-audit.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/check-dependency-audit.mjs'
+      - 'docs/dependency-audit-policy.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Dependency audit gate (lockfile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Run fail-closed dependency audit gate
+        run: npm run audit:ci -- --evidence-dir audit-evidence
+
+      - name: Upload dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-audit-evidence
+          path: audit-evidence
+          retention-days: 7
+          if-no-files-found: error

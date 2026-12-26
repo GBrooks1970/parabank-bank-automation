@@ -5,22 +5,39 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 // @ts-ignore: untyped ESM helper script
-import { DEFAULT_K6_IMAGE } from '../../scripts/run-perf.mjs';
+import { DEFAULT_K6_IMAGE, readK6ImagePin } from '../../scripts/run-perf.mjs';
 
 const ROOT = typeof __dirname !== 'undefined' ? resolve(__dirname, '..', '..') : process.cwd();
 
-test('scripts/run-perf.mjs default k6 image matches the reviewed digest in perf.yml (D-T16-1)', () => {
-  const perfYml = readFileSync(join(ROOT, '.github', 'workflows', 'perf.yml'), 'utf8');
-  const match = /K6_IMAGE:\s*(grafana\/k6@[^\s\r\n]+)/.exec(perfYml);
-  assert.ok(match, 'perf.yml should declare K6_IMAGE with a digest pin');
-  const pinnedDigest = match[1].trim();
+test('scripts/run-perf.mjs reads K6Runner from config/container-image-pins.psd1 with no duplicate perf.yml digest (PB-3(a), D-T16-1)', () => {
+  const pinsPath = join(ROOT, 'config', 'container-image-pins.psd1');
+  const fromPins = readK6ImagePin(pinsPath);
+  assert.equal(DEFAULT_K6_IMAGE, fromPins);
+  assert.match(DEFAULT_K6_IMAGE, /^grafana\/k6:[^@\s]+@sha256:[a-f0-9]{64}$/);
 
-  assert.equal(
-    DEFAULT_K6_IMAGE,
-    pinnedDigest,
-    `run-perf.mjs DEFAULT_K6_IMAGE should match perf.yml (${pinnedDigest})`
+  const perfYml = readFileSync(join(ROOT, '.github', 'workflows', 'perf.yml'), 'utf8');
+  assert.doesNotMatch(
+    perfYml,
+    /^\s*K6_IMAGE:\s*grafana\/k6@/m,
+    'perf.yml should consume K6Runner via run-perf.mjs / config/container-image-pins.psd1 instead of duplicating a digest'
   );
-  assert.match(DEFAULT_K6_IMAGE, /^grafana\/k6@sha256:[a-f0-9]{64}$/);
+
+  const buildSut = readFileSync(join(ROOT, 'scripts', 'build-sut.ps1'), 'utf8');
+  assert.match(
+    buildSut,
+    /Resolve-PinnedImage\s+-Name\s+'K6Runner'\s+-Pin\s+\$imagePins\.K6Runner/,
+    'build-sut.ps1 must validate K6Runner alongside MavenBuilder and ParaBankRuntime'
+  );
+
+  // Negative control: readK6ImagePin fails closed when K6Runner is absent
+  const tmp = mkdtempSync(join(tmpdir(), 'pb-k6-pin-neg-'));
+  try {
+    const missingK6Path = join(tmp, 'no-k6.psd1');
+    writeFileSync(missingK6Path, '@{ MavenBuilder = @{ Tag = "maven:1"; Digest = "sha256:' + 'a'.repeat(64) + '" } }', 'utf8');
+    assert.throws(() => readK6ImagePin(missingK6Path), /K6Runner.*missing/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('scripts/gate.ps1 all Invoke-WebRequest calls are bounded with -TimeoutSec (D-T16-2)', () => {

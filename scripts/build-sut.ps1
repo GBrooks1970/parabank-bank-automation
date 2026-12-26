@@ -166,7 +166,8 @@ if (-not (Test-Path -LiteralPath $ImagePinsPath -PathType Leaf)) {
 $imagePins = Import-PowerShellDataFile -LiteralPath $ImagePinsPath
 $mavenBuilder = Resolve-PinnedImage -Name 'MavenBuilder' -Pin $imagePins.MavenBuilder
 $parabankRuntime = Resolve-PinnedImage -Name 'ParaBankRuntime' -Pin $imagePins.ParaBankRuntime
-$reviewedPins = @($mavenBuilder, $parabankRuntime)
+$k6Runner = Resolve-PinnedImage -Name 'K6Runner' -Pin $imagePins.K6Runner
+$reviewedPins = @($mavenBuilder, $parabankRuntime, $k6Runner)
 $drift = @($reviewedPins | ForEach-Object { Get-ImagePinDrift -Pin $_ } | Where-Object { $null -ne $_ })
 
 if ($DriftReportPath) {
