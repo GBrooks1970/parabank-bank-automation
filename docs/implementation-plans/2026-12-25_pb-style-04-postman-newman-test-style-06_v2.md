@@ -1,7 +1,7 @@
 ---
 version: 2
 created: 2026-12-25T10:40Z
-updated: 2026-12-25T21:25Z
+updated: 2026-12-26T07:54Z
 project: parabank-bank-automation
 type: implementation-plan
 item: PB-STYLE-04
@@ -172,3 +172,32 @@ Gary Brooks approved `PB-STYLE-04` v2 on 25 December 2026:
 > Approve PB-STYLE-04 v2
 
 Decisions D1 to D8 were all set to (a) as recommended, so Newman runs from Postman's official `postman/newman:6.1.3-alpine` image pinned by digest. Scope authorised: steps 1 to 9 above on branch `feat/pb-style-04-test-style-06`, ending in an unmerged PR. Gary Brooks keeps merge authority.
+
+## Outcome
+
+### Step 0 probe (2026-12-26, PC C `DESKTOP-5DD0NB0`)
+
+  - **Docker storage repaired first.** The first SUT build on 2026-12-25 failed with "read-only file system". D: was a FAT32 USB stick, and Docker's `docker_data.vhdx` had reached 4,275,044,352 bytes, against FAT32's 4 GiB file limit. With the owner's approval:
+    - D: was converted to NTFS in place on 2026-12-26, after `chkdsk D: /f` found no problems and cleared the dirty flag. Its health is now Healthy.
+    - The write errors had zeroed files inside the stored layers, for example the Tomcat image's 3,607-byte `ubuntu-archive-keyring.gpg`, so `apt` failed with `NO_PUBKEY 871920D1991BC93C`. With the owner's approval, all images, the build cache (670.2 MB) and the `parabank-m2` volume were deleted.
+  - **SUT:** `build-sut.ps1` rebuilt `parabank:d1bf006` in 156 s. `docker compose up -d` and `gate.ps1` passed in 11 s (initializeDB 204, REST login 12212, OpenAPI 3.0.1, SOAP WSDL).
+  - **`verify` baseline, partial:**
+    - `test:unit` passed 120 of 120.
+    - `test:api` passed 14 scenarios and 49 steps in 3 s.
+    - The UI smoke inside `check:smoke-safety` stopped because Playwright's `chromium_headless_shell-1228` is not installed on PC C. The full `verify` baseline waits for that browser.
+  - **`npm audit --omit=optional`:** 17 findings (0 critical, 4 high, 13 moderate). On 2026-12-25 there were 14 (0, 4, 10). `package-lock.json` is unchanged, so the difference is newly published advisories. This is now the baseline Verification 3 compares against.
+  - **Newman image:**
+    - The digest pull took 6 s, and the image unpacks to 285,605,564 bytes (linux/amd64, created 2024-06-10T02:29:10Z).
+    - `--version` reports 6.1.3. The image bundles Node v16.20.2, which is past end of life; the README and pin-policy row will say so.
+  - **Container reachability:** from the container, `http://host.docker.internal:8090` answered a GET with 200 and account data, and a transfer POST returned "Successfully transferred $1.00 …". The SUT was then reset (204).
+  - **The 11 cases, reset-bracketed, host-side** (customer 12212, checking 12567 at $100.00, savings 12678): every status and body matches the plan and `test-style-02`.
+    - success 200
+    - three 400 "Could not find account number …" bodies (99999 source, 99999 destination, 0 source)
+    - non-numeric source and non-numeric amount 404 with an empty body
+    - missing amount 500 with an HTML error page
+    - no balance moved on any of these six
+    - negative −50 gives 200 and +5000 cents
+    - same account 200
+    - overdraft 200, leaving the balance at −1000
+    - ledger 13.57 gives exactly one new Debit "Funds Transfer Sent"
+  - **Result:** no observation contradicts the design. Step 3 may start once the `verify` baseline is complete.
