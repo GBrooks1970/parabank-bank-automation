@@ -1,15 +1,15 @@
 ---
 version: 1
 created: 2026-12-23T11:01Z
-updated: 2026-12-26T12:56Z
+updated: 2026-12-26T15:30Z
 project: parabank-bank-automation
 type: implementation-plan
 item: PB-MAINT-01
-status: approved
+status: implemented
 approved: 2026-12-23
 approved-by: Gary Brooks
 merge-authority: owner
-delivered: pending
+delivered: 2026-12-26
 language: en-GB
 ---
 
@@ -295,10 +295,4 @@ recommended defaults selected: `PB-1(a)`, `PB-2(a)`, `PB-3(a)`, `PB-4(a)`, `PB-5
 
 ## Outcome
 
-Approved on `2026-12-23`; implementation started on `2026-12-26` on branch
-`maint/pb-maint-01-xps-01-tranche-3-remediation` cut from freshly synced `main@88152e0`
-(reconciling cleanly with concurrent `PB-STYLE-04` merges PR `#98`-`#100`, where
-`docs/backlog.md` moved to `v57` and `docs/design-document.md` moved to `v1.13`, so this PR
-advances `docs/backlog.md` to `v58` and `docs/design-document.md` to `v1.14`). Commit 1
-records this approval alongside `docs/implementation-plans/_index.md` alone prior to any
-code, dependency or workflow change.
+Implemented, merged on owner authority in [PR #101](https://github.com/GBrooks1970/parabank-bank-automation/pull/101) at `main@ee37310` (`2026-12-26`), and verified green on exact-head `main` (`ci` run [`51967345638`](https://github.com/GBrooks1970/parabank-bank-automation/actions/runs/51967345638) PASS across `Fast static checks`, Dockerised `SUT boot gate & functional verification`, and `Deploy GitHub Pages`; live evidence HTTP `200`, `2,614` B at <https://gbrooks1970.github.io/parabank-bank-automation/> and `/kanban/` HTTP `200`, `23,426` B). Resolved `PBR-09` (`0/0` audit) and delivered Potential Next Steps 6 and 7 (`143/143` unit tests; Kanban `12 ticket(s), 9 Done / 3 Parked`); repository returns cleanly to resting.
