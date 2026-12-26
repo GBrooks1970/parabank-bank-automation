@@ -112,6 +112,12 @@ test('MUST-FAIL (Next Step 7, R-02): real pwsh scripts/build-sut.ps1 rejects mis
   // Verify ConvertFrom-Json is wrapped in try/catch for malformed CLI output resilience (R-02)
   assert.match(buildSutText, /try\s*\{\s*\$resolvedDigest\s*=\s*\$resolvedJson\s*\|\s*ConvertFrom-Json\s*\}\s*catch/);
 
+  const normalizePwsh = (raw: string): string =>
+    raw
+      .replace(/\x1B\[[0-9;]*m/g, '')
+      .replace(/\r?\n\s*\|\s*/g, ' ')
+      .replace(/\s+/g, ' ');
+
   // (1) Mismatched -UpstreamCommit fails fast with COMPOSE IMAGE TAG MISMATCH
   const mismatch = spawnSync(
     'pwsh',
@@ -120,8 +126,8 @@ test('MUST-FAIL (Next Step 7, R-02): real pwsh scripts/build-sut.ps1 rejects mis
   );
   assert.notEqual(mismatch.status, 0, 'Expected build-sut.ps1 to exit non-zero on mismatched UpstreamCommit');
   assert.match(
-    `${mismatch.stdout}\n${mismatch.stderr}`,
-    /COMPOSE IMAGE TAG MISMATCH[\s\S]*expected 'parabank:1234567'/
+    normalizePwsh(`${mismatch.stdout}\n${mismatch.stderr}`),
+    /COMPOSE IMAGE TAG MISMATCH.*expected 'parabank:1234567'/
   );
 
   const tmp = mkdtempSync(join(tmpdir(), 'pb-build-sut-neg-'));
@@ -133,7 +139,7 @@ test('MUST-FAIL (Next Step 7, R-02): real pwsh scripts/build-sut.ps1 rejects mis
       { cwd: ROOT, encoding: 'utf8' }
     );
     assert.notEqual(missingPins.status, 0, 'Expected build-sut.ps1 to exit non-zero on missing ImagePinsPath');
-    assert.match(`${missingPins.stdout}\n${missingPins.stderr}`, /Container image pin file not found/);
+    assert.match(normalizePwsh(`${missingPins.stdout}\n${missingPins.stderr}`), /Container image pin file not found/);
 
     // (3) Malformed digest in -ImagePinsPath fails fast before Docker
     const badPinsPath = join(tmp, 'bad-pins.psd1');
@@ -151,7 +157,7 @@ test('MUST-FAIL (Next Step 7, R-02): real pwsh scripts/build-sut.ps1 rejects mis
       { cwd: ROOT, encoding: 'utf8' }
     );
     assert.notEqual(badPins.status, 0, 'Expected build-sut.ps1 to exit non-zero on invalid sha256 digest');
-    assert.match(`${badPins.stdout}\n${badPins.stderr}`, /absent or invalid sha256 Digest/);
+    assert.match(normalizePwsh(`${badPins.stdout}\n${badPins.stderr}`), /absent or invalid sha256 Digest/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
