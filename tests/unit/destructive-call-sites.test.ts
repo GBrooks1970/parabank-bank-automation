@@ -11,9 +11,9 @@ import test from 'node:test';
  */
 const DESTRUCTIVE = /\b(initializeDB|cleanDB|setParameter)\b/;
 
-const SCANNED_ROOTS = ['src', 'features', 'scripts', 'perf/src', 'test-style-02', 'test-style-03'];
+const SCANNED_ROOTS = ['src', 'features', 'scripts', 'perf/src', 'test-style-02', 'test-style-03', 'test-style-06'];
 const SCANNED_EXTENSIONS = ['.ts', '.mjs', '.js', '.ps1'];
-const SKIPPED_DIRECTORIES = new Set(['node_modules', 'target', 'dist', 'test-results', 'playwright-report']);
+const SKIPPED_DIRECTORIES = new Set(['node_modules', 'target', 'dist', 'test-results', 'playwright-report', 'newman']);
 
 /**
  * Reviewed files → the guard marker each must still contain, and why the file is allowed.
@@ -40,7 +40,12 @@ const ALLOWED: Record<string, { marker: string | string[] | null; reason: string
   'scripts/run-perf.mjs': { marker: "assertLocalSut(baseUrl, 'The perf lane')", reason: 'starts the k6 lane, which resets' },
   'perf/src/parabank-load.ts': { marker: 'The perf lane refuses PARABANK_BASE_URL', reason: 'k6 init-context loopback check' },
   'test-style-02/global-setup.ts': { marker: 'if (!IS_LOCAL_TARGET)', reason: 'resets only a loopback host' },
-  'test-style-03/global-setup.ts': { marker: 'if (!IS_LOCAL_TARGET)', reason: 'resets only a loopback host' }
+  'test-style-03/global-setup.ts': { marker: 'if (!IS_LOCAL_TARGET)', reason: 'resets only a loopback host' },
+  'test-style-06/run.mjs': {
+    marker: ['Test style 06 refuses PARABANK_URL', 'const hostUrl = assertLoopback(requested);'],
+    reason: 'resets from the host before Newman starts; refuses a non-loopback host first'
+  },
+  'scripts/check-style-06.mjs': { marker: null, reason: 'static check; names the operations to forbid them in the collection' }
 };
 
 function* sourceFiles(dir: string): Generator<string> {

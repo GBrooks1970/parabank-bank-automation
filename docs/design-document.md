@@ -10,8 +10,8 @@
 
 # parabank-bank-automation — Design Document
 
-**Version:** v1.12
-**Date:** 2026-11-08
+**Version:** v1.13
+**Date:** 2026-12-26
 **Author:** Claude (Fable 5) + Codex with Gary Brooks (owner decisions §1/§11)
 **Reviewer:** Gary Brooks (owner) — review vehicle is the PR; **merge = approval** (backlog PB-P1 gate)
 **Status:** v1.0 approved by PR #2 (`906a00d`, 2026-07-22); v1.1 A/A/A amendment
@@ -26,7 +26,8 @@ split (NFR-5), effective when PB-PIN-02 merges; v1.9 adds §5.11, the second tes
 test-style-03 (PB-STYLE-02), effective when it merges; v1.11 adds the local-only guard
 (§5.5) and remote style runs (§5.11, DR-PB-13), effective when PB-STYLE-03 merges;
 v1.12 restates how §5.9's store-safety proof works and what it measures (TRIAGE-02),
-effective when its implementation merges.
+effective when its implementation merges; v1.13 extends §5.11 to test-style-06, a Postman
+collection run by Newman in Docker (PB-STYLE-04), effective when it merges.
 
 ---
 
@@ -460,6 +461,12 @@ and the Pages evidence, and is content-checked by `scripts/check-style-03-report
 **Remote runs (DR-PB-13):** either style can target a remote host when explicitly directed through `PARABANK_URL`, for example
 the public demo. Their `global-setup.ts` never resets a non-loopback host, and the overdraft test is skipped there. The style-03
 report check is evidence for local runs only, and CI runs local only.
+
+`test-style-06/` (PB-STYLE-04) holds the brief's **11 API tests** as a **Postman collection** (v2.1), run headless by **Newman**
+from Postman's official image pinned by digest, so Newman is not an npm dependency. It is not TypeScript, so its static check is
+`npm run check:style-06` instead of a typecheck. Its runner refuses any non-loopback host and resets from the host before Newman starts;
+the collection never resets. The same §5.7 observed statuses and bodies apply, and a count gate requires exactly 11 test requests with
+0 failures. It runs local only. See `test-style-06/README.md`.
 
 ---
 

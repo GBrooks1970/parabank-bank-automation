@@ -1,0 +1,38 @@
+[
+  {
+    "name": "an unknown source account",
+    "params": { "fromAccountId": "99999", "toAccountId": "SAVINGS", "amount": "5" },
+    "expectedStatus": 400,
+    "bodyPattern": "^Could not find account number 99999 and/or \\d+$"
+  },
+  {
+    "name": "an unknown destination account",
+    "params": { "fromAccountId": "CHECKING", "toAccountId": "99999", "amount": "5" },
+    "expectedStatus": 400,
+    "bodyPattern": "^Could not find account number \\d+ and/or 99999$"
+  },
+  {
+    "name": "a missing source account",
+    "params": { "toAccountId": "SAVINGS", "amount": "5" },
+    "expectedStatus": 400,
+    "bodyPattern": "^Could not find account number 0 and/or \\d+$"
+  },
+  {
+    "name": "a non-numeric source account",
+    "params": { "fromAccountId": "abc", "toAccountId": "SAVINGS", "amount": "5" },
+    "expectedStatus": 404,
+    "bodyPattern": "^$"
+  },
+  {
+    "name": "a non-numeric amount",
+    "params": { "fromAccountId": "CHECKING", "toAccountId": "SAVINGS", "amount": "abc" },
+    "expectedStatus": 404,
+    "bodyPattern": "^$"
+  },
+  {
+    "name": "a missing amount",
+    "params": { "fromAccountId": "CHECKING", "toAccountId": "SAVINGS" },
+    "expectedStatus": 500,
+    "bodyPattern": null
+  }
+]

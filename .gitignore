@@ -30,3 +30,6 @@ perf/dist/
 /test-style-03/test-results/
 /test-style-03/playwright-report/
 /test-style-03/target/
+
+# Test style 06 (Postman collection run by Newman in Docker) reports
+/test-style-06/newman/

@@ -49,6 +49,11 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
+      # DR-PB-12 (PB-STYLE-04): test-style-06 is JSON plus a Node runner, so this static
+      # check stands in for a typecheck. It needs neither the SUT nor Docker.
+      - name: Test style 06 static check (Postman collection, data, image pin)
+        run: npm run check:style-06
+
       - name: Dependency audit (non-blocking)
         continue-on-error: true
         run: npm audit --audit-level=high --omit=optional
@@ -125,6 +130,20 @@ jobs:
           path: |
             test-style-03/target/site/serenity
             test-style-03/playwright-report
+          if-no-files-found: ignore
+
+      # DR-PB-12 (PB-STYLE-04): the brief's 11 API tests as a Postman collection, run by Newman
+      # in a digest-pinned container (--network host on Linux). It resets the SUT itself, and
+      # fails unless exactly 11 test requests ran with 0 failures.
+      - name: Test style 06 (Postman collection run by Newman in Docker)
+        run: npm run test:style-06
+
+      - name: Test style 06 report artifact
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-style-06-newman
+          path: test-style-06/newman
           if-no-files-found: ignore
 
       - name: Prepare and validate static Pages evidence
