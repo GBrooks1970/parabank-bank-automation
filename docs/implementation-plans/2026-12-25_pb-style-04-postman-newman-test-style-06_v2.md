@@ -212,4 +212,5 @@ Decisions D1 to D8 were all set to (a) as recommended, so Newman runs from Postm
     - `test:api`: 14 scenarios and 49 steps
     - `test:ui`: 8 scenarios and 49 steps
     - `report` and `check:report` passed
+  - Clarification: `report` printed "Java not found — skipping Serenity HTML generation (runs in CI)", so on PC C only the JSON artefacts were checked by `check:report`. The HTML report is covered by CI.
   - Step 0 is complete. Step 3 is next.
